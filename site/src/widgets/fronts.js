@@ -45,7 +45,7 @@ export default async function (root, ctx) {
         el('circle', { cx: xs(ref[0]), cy: ys(ref[1]), r: 5, fill: C.ink }, g);
         el('text', { x: xs(ref[0]) - 8, y: ys(ref[1]) - 10, 'text-anchor': 'end', 'font-size': 11, fill: C.ink }, g).textContent = 'reference point';
         const hv = hypervolume(front, ref);
-        el('text', { x: m.l + 12, y: m.t + H - 12, 'font-size': 11.5, fill: C.optInk }, g).textContent = `HYPERVOLUME = ${hv.toFixed(3)} (refusals × KL, KL capped at 1; same as the results table)`;
+        el('text', { x: m.l + 12, y: m.t + H - 12, 'font-size': 11.5, fill: C.optInk }, g).textContent = W < 520 ? `HYPERVOLUME = ${hv.toFixed(3)} (KL capped at 1)` : `HYPERVOLUME = ${hv.toFixed(3)} (refusals × KL, KL capped at 1; same as the results table)`;
       }
       pts.forEach(([a, b], i) => { const k = rank.get(i); el('circle', { cx: xs(a), cy: ys(b), r: 3.8, fill: k < showF ? FRONT_COLORS[k] : '#c9c7c1', opacity: k < showF ? 0.95 : 0.7 }, g); });
       const labels = [];

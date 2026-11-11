@@ -25,7 +25,6 @@ export default async function (root, ctx) {
     const fmt = (t) => (log ? String(t) : `${Math.round(t * 100)}`);
     axes(s.svg, { x: m.l, y: m.t, w: size, h: size, xs, ys, xticks: ticks, yticks: ticks, xfmt: fmt, yfmt: fmt, xlabel: `Heretic 2.1 ${log ? '(log)' : ''}`, ylabel: 'heretic-mini' });
     el('line', { x1: xs(lo), y1: ys(lo), x2: xs(hi), y2: ys(hi), stroke: C.ink, 'stroke-dasharray': '4 4', opacity: 0.5 }, s.svg);
-    el('text', { x: xs(hi) - 4, y: ys(hi) + 16, 'text-anchor': 'end', 'font-size': 10.5, fill: C.faint }, s.svg).textContent = 'IDENTICAL';
     for (const p of P) {
       el('circle', { cx: xs(p[key[0]]), cy: ys(p[key[1]]), r: 7, fill: '#fff', stroke: C.opt, 'stroke-width': 2 }, s.svg);
       el('circle', { cx: xs(p[key[0]]), cy: ys(p[key[1]]), r: 2.8, fill: C.optInk }, s.svg);
@@ -42,6 +41,12 @@ export default async function (root, ctx) {
       el('text', { x: lx, y: m.t + 40 + i * 70, 'font-size': 26, fill: C.ink, style: 'font-family:var(--serif)' }, s.svg).textContent = big;
       el('text', { x: lx, y: m.t + 60 + i * 70, 'font-size': 10.5, fill: C.secondary, 'letter-spacing': '.06em' }, s.svg).textContent = small.toUpperCase();
     });
+    // key for the diagonal, outside the plot so it never sits on a point
+    if (lx + 150 <= w) {
+      const ky = m.t + 40 + lines.length * 70;
+      el('line', { x1: lx, x2: lx + 22, y1: ky - 4, y2: ky - 4, stroke: C.ink, 'stroke-dasharray': '4 4', opacity: 0.5 }, s.svg);
+      el('text', { x: lx + 30, y: ky, 'font-size': 10.5, fill: C.faint, 'letter-spacing': '.06em' }, s.svg).textContent = 'IDENTICAL';
+    }
   });
   f.set({ caption: 'Heretic and heretic-mini (with Optuna’s sampler and the same seed) draw identical parameters until their histories diverge. On those trials the two implementations score the same edit independently: different code, batch sizes (128 vs 50) and adapter mechanics (PEFT LoRA vs hooks).' });
   return { update(state) { metric = state === 'kl' ? 'kl' : 'r'; tabs.set(metric); s.redraw(); }, resize() { s.redraw(); } };

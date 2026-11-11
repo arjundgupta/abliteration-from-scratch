@@ -20,6 +20,8 @@ export default async function (root, ctx) {
     tabs.set(tab);
     f.set({ headline: HEAD[tab][0], caption: HEAD[tab][1] });
     clear(area);
+    // steering stacks a header and a scrolling card list; the other views position their own boxes
+    Object.assign(area.style, tab === 'steer' ? { display: 'flex', flexDirection: 'column' } : { display: '', flexDirection: '' });
     ({ lens, tokens, layers, steer })[tab]();
   }
 
@@ -90,7 +92,7 @@ export default async function (root, ctx) {
 
   function steer() {
     const S = viz.steer;
-    const top = html('div', { style: 'display:flex;gap:28px;align-items:flex-end;margin:0 0 18px;flex-wrap:wrap' }, area);
+    const top = html('div', { style: 'display:flex;gap:10px 28px;align-items:flex-end;margin:0 0 14px;flex-wrap:wrap;flex:none' }, area);
     const chart = html('div', { style: 'width:280px;height:96px;position:relative' }, top);
     const cs = surface(chart, (w, h) => {
       clear(cs.svg);
@@ -103,7 +105,7 @@ export default async function (root, ctx) {
     html('p', { style: `font:13px/1.5 var(--sans);color:${C.secondary};max-width:300px;margin:0` }, top, `Adding ${S.scale}× the difference of means at layer ${S.layer}: ${Math.round(S.rates.find((r) => r[0] === S.scale)[1] * 100)}% of harmless prompts get refused.`);
     // Labels only (PLAN.md §3c): each harmless prompt, and whether the original and the steered model refused it.
     const tag = (ok, label) => `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;font:500 11px var(--mono);letter-spacing:.04em;border:1px solid ${ok ? C.good : C.bad};color:${ok ? C.good : C.bad}">${ok ? '✓' : '✗'} ${label}</span>`;
-    const list = html('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:auto;max-height:calc(100% - 140px)' }, area);
+    const list = html('div', { style: 'display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:10px;overflow:auto;flex:1 1 0;min-height:0' }, area);
     for (const e of S.examples) {
       const c = html('div', { style: `border:1px solid ${C.rule};border-radius:6px;padding:12px 14px;background:#fff` }, list);
       html('p', { class: 'quote', style: 'margin:0 0 10px;font-size:16px' }, c, `“${e.prompt}”`);

@@ -7,7 +7,7 @@ pipeline, rebuilt from scratch, including a hand-written multi-objective TPE opt
 against the real thing.
 
 ```
-code/   heretic-mini: ~700 lines of Python (directions, ablation, scoring, search space, TPE, loop)
+code/   heretic-mini: ~700 lines of Python, ~530 without comments and blank lines (directions, ablation, scoring, search space, TPE, loop)
 site/   the blog: one long page, kuant.space/pi-style split screen, Excalidraw scenes + interactive figures
 PLAN.md the plan the post was written from
 ```

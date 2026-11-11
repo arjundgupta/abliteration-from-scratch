@@ -271,7 +271,10 @@ function readingIndex() {
   if (reader.scrollTop + reader.clientHeight >= reader.scrollHeight - 4) return blocks.length - 1;
   let cur = 0;
   for (let j = 0; j < blocks.length; j++) {
-    if (blocks[j].getBoundingClientRect().top <= line) cur = j;
+    // a chapter's first step starts at its chapter heading (go() scrolls there too), so short readers on
+    // phones don't fall back to the previous step while the heading fills the top of the pane
+    const prev = blocks[j].previousElementSibling, start = prev?.classList.contains('chapter-head') ? prev : blocks[j];
+    if (start.getBoundingClientRect().top <= line) cur = j;
     else break;
   }
   return cur;

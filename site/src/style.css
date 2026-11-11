@@ -265,6 +265,8 @@ eqn .katex-display { margin: 0; }
   .widget .w-body > * { order: 2; }
   .widget .w-body > div[style*="position: absolute"]:not([style*="inset"]):not(.tooltip-card), .widget .w-body > div[style*="position:absolute"]:not([style*="inset"]):not(.tooltip-card) { position: relative !important; top: auto !important; left: auto !important; right: auto !important; bottom: auto !important; transform: none !important; width: auto !important; }
   .widget .w-body > div[style*="inset"], .widget .w-body > .w-svg { order: 1; position: relative !important; inset: auto !important; flex: none; height: clamp(240px, 38vh, 420px) !important; }
+  /* room above the plot for axis titles drawn above the top tick */
+  .widget .w-body > div[style*="inset"], .widget .w-body > .w-svg { margin-top: 18px; }
   .w-caption { font-size: 12.5px; margin-top: 8px; }
   .w-title { font-size: 10px; }
   .w-headline { font-size: 19px; margin-bottom: 10px; }

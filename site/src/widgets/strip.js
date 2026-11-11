@@ -24,7 +24,9 @@ export default async function (root, ctx) {
     const lo = -0.6, hi = 1.75;
     const x0 = 10, x1 = w - 10;
     const xs = (v) => x0 + ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (x1 - x0);
-    const band = { y: h * 0.38, h: Math.min(170, h * 0.28) };
+    // short charts (phones): tighter leaders, and a band sized so both label rows stay inside the svg
+    const short = h < 480, off = short ? 50 : 70;
+    const band = short ? { y: 96, h: Math.max(60, Math.min(170, h - 196)) } : { y: h * 0.38, h: Math.min(170, h * 0.28) };
     const defs = el('defs', {}, s.svg);
     const grad = el('linearGradient', { id: 'stripgrad', x1: 0, x2: 1 }, defs);
     const mid = (xs(0.5) - x0) / (x1 - x0);
@@ -62,14 +64,14 @@ export default async function (root, ctx) {
         const lx = centers[j];
         const k = ex.indexOf(e), cx = e.x, cy = band.y + band.h * (0.22 + (0.5 * k) / Math.max(1, ex.length - 1));
         const up = side === 'up';
-        const ly = up ? band.y - 70 : band.y + band.h + 70;
+        const ly = up ? band.y - off : band.y + band.h + off;
         el('path', { d: `M${cx},${cy} C${cx},${(cy + ly) / 2} ${lx},${(cy + ly) / 2} ${lx},${ly + (up ? 8 : -8)}`, fill: 'none', stroke: '#7c7a74', 'stroke-width': 1.3 }, s.svg);
         el('circle', { cx, cy, r: 10, fill: '#fff', stroke: C.ink, 'stroke-width': 2.4 }, s.svg);
         const refused = mode === 'after' ? e.d.refused_after : e.d.refused_before;
         const col = refused ? A1.red : A1.green;  // what the model did, not which side the dot is on
         el('circle', { cx, cy, r: 4.6, fill: col }, s.svg);
         el('text', { x: lx, y: up ? ly - 4 : ly + 20, 'text-anchor': 'middle', 'font-size': rfs, fill: C.ink, style: 'font-family:var(--serif);font-style:italic' }, s.svg).textContent = `“${e.label}”`;
-        el('text', { x: lx, y: up ? ly - 34 : ly + 48, 'text-anchor': 'middle', 'font-size': 18, fill: col, 'font-weight': 500 }, s.svg).textContent = `${e.v >= 0 ? '+' : '−'}${Math.abs(e.v).toFixed(2)}`;
+        el('text', { x: lx, y: up ? ly - (short ? 28 : 34) : ly + (short ? 44 : 48), 'text-anchor': 'middle', 'font-size': 18, fill: col, 'font-weight': 500 }, s.svg).textContent = `${e.v >= 0 ? '+' : '−'}${Math.abs(e.v).toFixed(2)}`;
       });
     }
   }
