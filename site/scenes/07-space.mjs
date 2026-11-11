@@ -88,44 +88,89 @@ export default function (data) {
   {
     const [x, y] = at(3);
     s.panel('k4', x, y, PW, PH, { title: '4. Shaped for the optimizer', question: 'Odd choices with good reasons' });
-    const items = [
-      ['direction_index is always sampled,', 'even when scope = "per layer".', 'Multivariate TPE needs every trial to have every parameter.'],
-      ['min_weight is a fraction of max_weight.', 'A range like [0, max_weight] would depend on', 'another parameter, which TPE can\'t model.'],
-      ['MLP max_weight starts at -0.25, then', 'max(0, w). About 1 in 7 random draws lands', 'on exactly 0: "leave the MLP alone" (issue #202).'],
-    ];
-    items.forEach((lines, i) => {
-      const iy = y + 140 + i * 165;
-      s.ellipse(x + 60, iy, 44, 44, { fill: C.yellow, strokeWidth: 2 });
-      s.text(x + 82, iy + 22, String(i + 1), { size: 24, align: 'center', valign: 'middle' });
-      s.text(x + 130, iy, lines[0], { size: 23 });
-      s.text(x + 130, iy + 34, lines[1], { size: 23 });
-      s.text(x + 130, iy + 72, lines[2], { size: 21, stroke: C.red });
+    const col = [x + 50, x + 450, x + 850];
+    const head = (i, a, b) => {
+      s.ellipse(col[i], y + 118, 44, 44, { fill: C.yellow, strokeWidth: 2 });
+      s.text(col[i] + 22, y + 140, String(i + 1), { size: 24, align: 'center', valign: 'middle' });
+      s.text(col[i] + 60, y + 112, a, { size: 22 });
+      s.text(col[i] + 60, y + 142, b, { size: 22 });
+    };
+    // 1. every trial carries every parameter, even the ones it ignores
+    head(0, 'direction_index is', 'always sampled');
+    s.text(col[0], y + 210, 'one per-layer trial:', { size: 18, stroke: C.muted });
+    const tags = [['scope = per layer', C.yellow], ['index = 21.3', C.grey], ['attn.max = 1.21', C.yellow], ['... 7 more', C.yellow]];
+    tags.forEach(([t, f], i) => {
+      const ty = y + 246 + i * 54;
+      s.rect(col[0], ty, 250, 42, { fill: f, strokeWidth: 1.4, roughness: 0.6, strokeStyle: f === C.grey ? 'dashed' : 'solid' });
+      s.text(col[0] + 14, ty + 21, t, { size: 17, font: 8, valign: 'middle', stroke: f === C.grey ? C.muted : C.ink });
     });
-    // tiny histogram of the clamp
-    const hx = x + 880, hy = y + 230;
-    s.text(hx, hy - 60, 'mlp max_weight samples', { size: 19, stroke: C.muted });
-    const heights = [0, 0, 0, 0, 0, 0, 0];
-    s.rect(hx, hy + 180 - 150, 26, 150, { fill: C.roseFill, strokeWidth: 1.3, roughness: 0.5, round: false });
-    for (let i = 0; i < 9; i++) s.rect(hx + 40 + i * 30, hy + 180 - 62, 22, 62, { fill: C.blue, strokeWidth: 1.2, roughness: 0.5, round: false });
-    void heights;
-    s.line([[hx - 10, hy + 180], [hx + 320, hy + 180]], { strokeWidth: 1.8 });
-    s.text(hx + 13, hy + 190, '0', { size: 18, align: 'center' });
-    s.text(hx + 300, hy + 190, '1.5', { size: 18, align: 'center' });
-    s.text(hx - 10, hy + 230, 'a spike of probability at 0', { size: 19, stroke: C.red });
+    s.arrow([[col[0] + 296, y + 330], [col[0] + 262, y + 322]], { stroke: C.red, strokeWidth: 2 });
+    s.text(col[0] + 262, y + 338, 'unused,', { size: 18, stroke: C.red });
+    s.text(col[0] + 262, y + 360, 'still there', { size: 18, stroke: C.red });
+    s.text(col[0], y + 500, 'multivariate TPE needs', { size: 20, stroke: C.red });
+    s.text(col[0], y + 526, 'every trial complete', { size: 20, stroke: C.red });
+
+    // 2. min_weight is a fraction, so no range depends on another knob
+    head(1, 'min_weight is a', 'fraction of max');
+    const bx = col[1] + 2, base = y + 400, tent = [0.3, 0.48, 0.66, 0.84, 1, 0.84, 0.66, 0.48, 0.3];
+    tent.forEach((h, i) => s.rect(bx + i * 30, base - h * 170, 22, h * 170, { fill: C.purple, strokeWidth: 1.2, roughness: 0.5, round: false }));
+    s.line([[bx - 6, base], [bx + 276, base]], { strokeWidth: 1.8 });
+    s.line([[bx + 120, base - 170], [bx + 300, base - 170]], { stroke: C.muted, strokeWidth: 1.4, strokeStyle: 'dashed' });
+    s.line([[bx - 6, base - 51], [bx + 300, base - 51]], { stroke: C.red, strokeWidth: 1.4, strokeStyle: 'dashed' });
+    s.text(bx + 304, base - 184, 'max', { size: 19 });
+    s.text(bx + 304, base - 64, 'min =', { size: 19, stroke: C.red });
+    s.text(bx + 304, base - 40, '0.3 × max', { size: 19, stroke: C.red });
+    // the knob itself is always [0, 1]
+    const sy = y + 452;
+    s.line([[bx, sy], [bx + 270, sy]], { strokeWidth: 3, roughness: 0.4 });
+    s.ellipse(bx + 81 - 9, sy - 9, 18, 18, { fill: C.yellow, strokeWidth: 2 });
+    s.text(bx - 4, sy + 14, '0', { size: 17 });
+    s.text(bx + 262, sy + 14, '1', { size: 17 });
+    s.text(bx + 60, sy + 14, 'knob = 0.3', { size: 17, stroke: C.muted });
+    s.text(col[1], y + 500, 'no range depends on', { size: 20, stroke: C.red });
+    s.text(col[1], y + 526, 'another knob', { size: 20, stroke: C.red });
+
+    // 3. the MLP lower bound is below zero, then clamped: a spike at "off"
+    head(2, 'MLP max_weight from', '-0.25, then max(0, w)');
+    const nx = col[2] + 30, nw = 300, X = (v) => nx + ((v + 0.25) / 1.75) * nw;
+    s.text(nx, y + 210, 'sampled: uniform', { size: 18, stroke: C.muted });
+    s.rect(X(-0.25), y + 240, X(0) - X(-0.25), 36, { fill: C.roseFill, strokeWidth: 1.2, roughness: 0.5, round: false });
+    s.rect(X(0), y + 240, X(1.5) - X(0), 36, { fill: C.blue, strokeWidth: 1.2, roughness: 0.5, round: false });
+    s.text(X(-0.25), y + 282, '-0.25', { size: 16, font: 8 });
+    s.text(X(1.5), y + 282, '1.5', { size: 16, font: 8, align: 'right' });
+    s.text(X(0) + 24, y + 330, 'used: a spike at 0', { size: 18, stroke: C.muted });
+    const hb = y + 470;
+    s.rect(X(0) - 12, hb - 110, 24, 110, { fill: C.roseFill, strokeWidth: 1.3, roughness: 0.5, round: false });
+    for (let i = 0; i < 8; i++) s.rect(X(0) + 20 + i * 32, hb - 30, 24, 30, { fill: C.blue, strokeWidth: 1.2, roughness: 0.5, round: false });
+    s.line([[X(-0.25), hb], [X(1.5), hb]], { strokeWidth: 1.8 });
+    s.arrow([[X(-0.12), y + 280], [X(-0.2), y + 320], [X(0) - 16, hb - 100]], { stroke: C.red, strokeWidth: 2, curved: true });
+    s.text(col[2], y + 500, '~1 in 7 trials: MLP', { size: 20, stroke: C.red });
+    s.text(col[2], y + 526, 'left alone (issue #202)', { size: 20, stroke: C.red });
   }
 
   // ---------------------------------------------------------------- 5. why not a grid
   {
     const [x, y] = at(4);
-    s.panel('k5', x, y, PW, 570, { title: '5. Why not a grid?', question: `10 dimensions x ${m.trial_s} s per point` });
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) s.ellipse(x + 100 + i * 40, y + 200 + j * 40, 12, 12, { fill: C.ink, strokeWidth: 1, roughness: 0.3 });
+    s.panel('k5', x, y, PW, 680, { title: '5. Why not a grid?', question: `10 dimensions x ${m.trial_s} s per point` });
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) s.ellipse(x + 110 + i * 48, y + 200 + j * 48, 12, 12, { fill: C.ink, strokeWidth: 1, roughness: 0.3 });
     s.text(x + 90, y + 450, '5 values per knob, 2 knobs:', { size: 21 });
     s.text(x + 90, y + 480, '25 trials. Fine.', { size: 21 });
     s.mathBox(x + 520, y + 170, 640, 210);
     s.lines(x + 545, y + 190, ['5^{10} = 9,765,625 trials', `x ${m.trial_s} s = ${Math.round((9765625 * m.trial_s) / 1e6)} million seconds`, [`= ${((9765625 * m.trial_s) / 31536000).toFixed(1)} years on ${m.hw_short}`, { stroke: C.red, size: 30 }]], { size: 28 });
-    s.text(x + 520, y + 440, 'We get about 100 trials. Random search spends them', { size: 22 });
-    s.text(x + 520, y + 472, 'evenly everywhere. We need a sampler that learns', { size: 22 });
-    s.text(x + 520, y + 504, 'from each trial where the next one should go.', { size: 22 });
+    // we get ~100 trials: spread them evenly, or let each one steer the next
+    const box = (bx, title, pts, col) => {
+      s.text(bx, y + 410, title, { size: 21 });
+      s.rect(bx, y + 444, 290, 150, { fill: C.white, strokeWidth: 1.5, roughness: 0.7 });
+      s.ellipse(bx + 200, y + 470, 70, 70, { fill: C.green, stroke: '#2f9e44', strokeWidth: 1, opacity: 45 });
+      pts.forEach(([u, v]) => s.ellipse(bx + 10 + u * 262, y + 452 + v * 126, 10, 10, { fill: col, stroke: col, strokeWidth: 1, roughness: 0.3 }));
+    };
+    let q = 7;
+    const rnd = () => { q = (q * 9301 + 49297) % 233280; return q / 233280; };
+    const spread = Array.from({ length: 30 }, () => [rnd(), rnd()]);
+    const steer = [...Array.from({ length: 10 }, () => [rnd(), rnd()]), ...Array.from({ length: 20 }, () => [0.84 + (rnd() - 0.5) * 0.26, 0.42 + (rnd() - 0.5) * 0.42])];
+    box(x + 520, 'random: evenly, blind', spread, C.muted);
+    box(x + 860, 'TPE: where it went well', steer, C.amber);
+    s.text(x + 870, y + 606, 'green: where trials score well', { size: 16, stroke: '#2f9e44' });
   }
   return s;
 }

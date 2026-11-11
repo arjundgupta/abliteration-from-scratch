@@ -112,7 +112,7 @@ On {{m.short}} the low-refusal end of our front shares a shape. All seven trials
 Three details only make sense once you know the optimizer is a multivariate TPE:
 
 ::: drawing
-The pink spike in the small histogram is the probability the clamp puts on exactly zero.
+Three choices, one per column. In the third, the pink slice of the sampled range below zero all lands on exactly zero after the clamp: the pink spike.
 :::
 
 1. **`direction_index` is always sampled**, even when `direction_scope = "per layer"` ignores it. Multivariate TPE needs every trial to carry every parameter; conditional parameters break it.
@@ -132,7 +132,7 @@ The pink spike in the small histogram is the probability the clamp puts on exact
 Five values per knob across ten knobs is $5^{10} \approx 9.8$ million trials. At {{m.trial_s}} seconds each, that's {{m.grid_years}} years on {{m.hw_short}}.
 
 ::: drawing
-The 36 dots are a two-knob grid; the lavender box is what ten knobs would cost.
+The 25 dots are a two-knob grid; the lavender box is what ten knobs would cost. Below it, the same 30 trials spent two ways: random search spreads them blindly, TPE piles them up where earlier trials scored well.
 :::
 
 We get about 100 trials. Random search would spend them evenly over a ten-dimensional box, almost all of it uninteresting. What we need is a sampler that looks at the trials so far and puts the next one somewhere promising. That is Bayesian optimization, and Heretic's flavour of it is next.

@@ -1,4 +1,4 @@
-import { Scene, C, at, PW, PH, cloud, vec, chart } from './_kit.mjs';
+import { Scene, C, at, PW, PH, cloud, vec, chart, mark } from './_kit.mjs';
 
 export default function (data) {
   const m = data.model;
@@ -71,13 +71,28 @@ export default function (data) {
     vec(s, ox, oy, 0, -300, 'r_proj', { color: C.red, width: 3.5, lx: -100, ly: -10 });
     s.mathBox(x + 660, y + 150, 540, 150);
     s.lines(x + 680, y + 172, ['r_proj = r̂ - (r̂ . μ̂_good) μ̂_good', 'r̂_proj = r_proj / |r_proj|'], { size: 22 });
-    s.text(x + 690, y + 340, 'Part of r̂ points along the average', { size: 21 });
-    s.text(x + 690, y + 370, 'harmless activation. Removing that part', { size: 21 });
-    s.text(x + 690, y + 400, 'would also push the model away from', { size: 21 });
-    s.text(x + 690, y + 430, 'how it normally answers.', { size: 21 });
-    s.text(x + 690, y + 490, 'Jim Lai (grimjim), Oct 2025.', { size: 20, stroke: C.muted });
-    s.text(x + 690, y + 520, 'Heretic 2.x: on by default.', { size: 20, stroke: C.muted });
-    s.text(x + 690, y + 550, 'Ours: off, to match plain abliteration.', { size: 20, stroke: C.red });
+    // what each version does to an ordinary (harmless) activation h
+    const mini = (mx, title, moves) => {
+      s.text(mx, y + 340, title, { size: 21 });
+      const hx = mx + 50, hy = y + 440;
+      s.ellipse(hx - 10, hy - 10, 20, 20, { fill: C.tealFill, stroke: C.teal, strokeWidth: 2 });
+      s.text(hx - 26, hy + 18, 'h', { size: 19, stroke: C.teal });
+      if (moves) {
+        s.arrow([[hx + 14, hy + 4], [hx + 110, hy + 44]], { stroke: C.teal, strokeWidth: 2, strokeStyle: 'dashed' });
+        s.ellipse(hx + 112, hy + 36, 20, 20, { stroke: C.teal, strokeWidth: 2 });
+        mark(s, hx + 190, hy + 20, 'x');
+      } else {
+        s.ellipse(hx - 22, hy - 22, 44, 44, { stroke: C.teal, strokeWidth: 1.4, strokeStyle: 'dashed' });
+        mark(s, hx + 80, hy, 'check');
+      }
+      s.text(mx, y + 520, moves ? 'harmless answers shift' : 'harmless answers stay', { size: 18, stroke: C.muted });
+    };
+    mini(x + 680, 'ablate r̂', true);
+    mini(x + 960, 'ablate r̂_proj', false);
+    // where it comes from, and who uses it
+    s.tag(x + 60, y + 600, 'Jim Lai (grimjim), Oct 2025', { size: 18, fill: C.yellow });
+    s.tag(x + 400, y + 600, 'Heretic 2.x: on by default', { size: 18, fill: C.yellow });
+    s.tag(x + 730, y + 600, 'ours: off, to match plain abliteration', { size: 18, fill: C.pink });
   }
   return s;
 }

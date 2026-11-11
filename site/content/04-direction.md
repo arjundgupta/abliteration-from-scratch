@@ -101,7 +101,7 @@ The labelled examples are mine, not from the datasets. "Locked my keys in the ca
 Part of $\hat r$ points along the average harmless activation itself. Removing *that* part also pushes ordinary answers away from where they normally sit. Jim Lai's "projected abliteration" (October 2025) subtracts it first:
 
 ::: drawing
-Remove the teal component of $\hat r$ (along the bottom) and what is left, $r_{\text{proj}}$, points straight up: orthogonal to the harmless mean.
+Remove the teal component of $\hat r$ (along the bottom) and what is left, $r_{\text{proj}}$, points straight up: orthogonal to the harmless mean. On the right, what each version does to an ordinary activation $h$: plain $\hat r$ moves it, $\hat r_{\text{proj}}$ leaves it where it was.
 :::
 
 $$
