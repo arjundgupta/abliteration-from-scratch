@@ -1,0 +1,62 @@
+@chapter intro "Heretic, from scratch"
+
+@step title scene=widget:hero kind=title
+
+<p class="byline">Arjun Gupta · November 2026 · ~35 min</p>
+
+# Heretic, from scratch
+
+<p class="lede">Abliteration is one line of linear algebra. Heretic spends a hundred Bayesian-optimization trials deciding where to apply it. I rebuilt the whole thing, optimizer included, to find out why.</p>
+
+<p class="links"><a href="https://github.com/p-e-w/heretic">Heretic</a><a href="https://arxiv.org/abs/2406.11717">Arditi et al. 2024</a><a href="https://huggingface.co/blog/mlabonne/abliteration">Labonne 2024</a><a href="code/">Code for this post</a></p>
+
+In 2024, Arditi et al. showed that refusal in chat models is mediated by a single direction in the residual stream: subtract it, and the model stops saying no. That makes "uncensoring" a model sound like one line of linear algebra, and in a sense it is:
+
+```python
+W -= w * torch.outer(r, r) @ W
+```
+
+Yet [Heretic](https://github.com/p-e-w/heretic), the most widely used tool for doing exactly this, runs a hundred trials of multi-objective Bayesian optimization before it will hand you a model. What is all that search for?
+
+To find out, I rebuilt it from scratch: about 700 lines of Python, including a hand-written Tree-structured Parzen Estimator. Then I ran it against the real thing.
+
+::: note How to read this page
+The drawing on the left follows the text. Use the arrow keys or the buttons below to step, drag the drawing to pan, and pinch or ctrl-scroll to zoom. Small numbered pills like this one^[Sidenotes, in the spirit of the margin notes in Thinking Machines' posts. Tap to open, tap to close.] open sidenotes.
+:::
+
+@step goal scene=widget:hero state=final
+
+## Goal
+
+By the end we will have a tool that takes a model name and returns a menu of edited models, each a different trade-off between *refusing less* and *changing less*. The plot on the left is that menu for one real run.
+
+Concretely, we build, in order:
+
+1. **Activations**: read the residual stream of 800 prompts.
+2. **The refusal direction**: a difference of two means, one per layer.
+3. **Ablation**: remove that direction from the weights, as a rank-1 adapter.
+4. **Scores**: count refusals, and measure damage with KL divergence.
+5. **A search space**: ten knobs that say where, and how hard, to ablate.
+6. **TPE**: a multi-objective, multivariate Tree-structured Parzen Estimator.
+7. **The loop**: ask, edit, score, tell; then hand a human the Pareto front.
+
+Every number on this page comes from **Qwen2.5-1.5B-Instruct** on an M5 MacBook (24 GB): about 22 seconds per trial. The same code runs on bigger models; `experiments/run_all.sh` reproduces everything.
+
+@step lineage scene=widget:timeline
+
+## Context
+
+Abliteration has had three ideas, each removing a human decision. Arditi et al. found the direction. Labonne turned it into a recipe and later noticed that the edit should vary by layer. Heretic (Weidmann, November 2025) replaced every remaining choice with an optimizer. Its version 2, released this month, defaults to a method that doesn't use a direction at all.
+
+### What we keep, what we drop
+
+| | heretic-mini (this post) | Heretic 1.0 | Heretic 2.1 |
+|---|---|---|---|
+| Edit | directional ablation | directional ablation | **ARA** (default), ablation, MPOA |
+| Reset between trials | remove rank-1 hooks | reload the model | zero LoRA adapters |
+| Optimizer | **our own TPE** (or Optuna) | Optuna ≥ 4.5 | Optuna 5.0 |
+| Objectives | refusals, KL | refusals, KL | any scorer plugins |
+| Architectures | Llama/Qwen-style | dense | dense, MoE, hybrid, multimodal |
+| Lines of Python | ~700 | ~1,200 | ~7,400 |
+
+We rebuild Heretic's *classic* path, the one most people mean by "Heretic": plain directional ablation, Heretic's exact search space, and a TPE optimizer we write ourselves. ARA gets its own chapter at the end.

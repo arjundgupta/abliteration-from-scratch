@@ -1,0 +1,20 @@
+// Dev helper: render one scene file to /tmp/scene-<name>.png via headless Chrome.
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { renderSVG, fontFaces } from './excali.mjs';
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const data = {};
+for (const f of fs.readdirSync(path.join(ROOT, 'data')).filter((f) => f.endsWith('.json'))) data[path.basename(f, '.json')] = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'));
+const file = process.argv[2];
+const scene = (await import(path.join(ROOT, 'scenes', file))).default(data);
+const { svg, viewBox } = renderSVG(scene);
+const dir = '/tmp/abl-shots';
+fs.mkdirSync(dir + '/fonts', { recursive: true });
+const ff = fontFaces();
+for (const f of ff.files) fs.copyFileSync(f, `${dir}/fonts/${path.basename(f)}`);
+const W = Number(process.argv[3] || 1600);
+const H = Math.ceil((viewBox[3] / viewBox[2]) * W) + 20;
+fs.writeFileSync(`${dir}/${scene.name}.html`, `<!doctype html><meta charset="utf-8"><style>${ff.css} body{margin:0;background:#fbfbfa} svg{width:${W}px;height:auto;display:block}</style>${svg}`);
+execFileSync('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--window-size=${W},${H}`, '--virtual-time-budget=4000', `--screenshot=${dir}/${scene.name}.png`, `file://${dir}/${scene.name}.html`], { stdio: 'ignore' });
+console.log(`${dir}/${scene.name}.png`, W, H);

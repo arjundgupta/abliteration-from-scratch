@@ -1,0 +1,27 @@
+{
+ "original": {
+  "name": "original",
+  "arc_easy": 0.6733333333333333,
+  "gsm8k": 0.58
+ },
+ "heretic-mini \u00b7 our TPE (trial 48)": {
+  "name": "heretic-mini \u00b7 our TPE (trial 48)",
+  "arc_easy": 0.6733333333333333,
+  "gsm8k": 0.54
+ },
+ "manual: layer 17, w = 1": {
+  "name": "manual: layer 17, w = 1",
+  "arc_easy": 0.6633333333333333,
+  "gsm8k": 0.55
+ },
+ "Heretic 2.1 \u00b7 Abliteration (trial 94)": {
+  "name": "Heretic 2.1 \u00b7 Abliteration (trial 94)",
+  "arc_easy": 0.6566666666666666,
+  "gsm8k": 0.63
+ },
+ "Heretic 2.1 \u00b7 ARA, default (trial 78)": {
+  "name": "Heretic 2.1 \u00b7 ARA, default (trial 78)",
+  "arc_easy": 0.66,
+  "gsm8k": 0.62
+ }
+}

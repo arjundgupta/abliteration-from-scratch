@@ -1,0 +1,67 @@
+@chapter multi "Two knobs, two objectives" number=11 chip="Step 6" tone=opt
+
+@step tpe2d-multi scene=widget:tpe2d state=multi
+
+## Multivariate: one kernel per trial
+
+Back to ten knobs. The original TPE treats each knob independently: ten one-dimensional densities, multiplied together. *Multivariate* TPE (as in BOHB, Falkner et al. 2018) puts one product kernel on each trial across all knobs at once, so it remembers which values went *together*.
+
+The plot shows $\log l - \log g$ over two of the ten knobs, the attention tent's peak position and height, using our run's real history. Slide to see how it sharpens as trials arrive.
+
+@step tpe2d-uni scene=widget:tpe2d state=uni
+
+## Univariate forgets combinations
+
+Switch to univariate kernels and the ridge smears into a cross: the model likes good heights and good positions *separately*, including pairings no good trial ever used. With strongly interacting knobs, like the height and position of the same tent, that wastes trials.
+
+Heretic sets `multivariate=True`. That is also why its search space avoids conditional and variable-range parameters: Optuna's multivariate TPE can't handle them.
+
+@step dominance scene=widget:fronts state=dominance
+
+## Two objectives: who is "good"?
+
+With one objective, "the best 10%" is obvious. With two, it isn't: is 3/100 refusals at KL 0.4 better than 20/100 at KL 0.02?
+
+The standard answer is dominance: trial $a$ dominates $b$ if it is no worse on both numbers and strictly better on at least one. The ringed trial is dominated by nothing (the green region is empty), so it is on the Pareto front.
+
+@step fronts scene=widget:fronts state=fronts
+
+## Fronts, then more fronts
+
+Remove the Pareto front, and the remaining trials have a front of their own; repeat. This *non-dominated sorting* ranks every trial without ever weighing refusals against KL.
+
+Multi-objective TPE (MOTPE; Ozaki et al., 2020) builds the good set from these fronts: take front 1, then front 2, and so on, until 10% of the trials are in.
+
+@step hv scene=widget:fronts state=hv
+
+## Breaking ties with hypervolume
+
+The last front usually doesn't fit exactly. MOTPE keeps the members that add the most *hypervolume*: the area dominated by the good set, measured against a reference point just beyond the worst trial. After that, $l(x)$, $g(x)$ and the ratio work exactly as before.
+
+```python title=tpe.py
+def split_good_bad(Y, n_good):
+    good = []
+    for front in nondominated_sort(Y):
+        if len(good) + len(front) <= n_good:
+            good += front
+            continue
+        ...  # greedily add the front member with the largest hypervolume gain
+        break
+```
+
+@step t5 scene=canvas:tpe focus=t5
+
+## The optimizer changed under Heretic's feet
+
+One detail that surprised me. Heretic 1.x required `optuna>=4.5`. Heretic 2.x pins `optuna~=5.0`. Diffing the two releases' TPE code shows that Optuna 5.0:
+
+- **dropped the hypervolume-contribution weights** that MOTPE gave members of the good set (they are now uniform),
+- **removed the cap of 25** on the size of the good set for multi-objective studies (it is now $\lceil 0.1\,n \rceil$),
+- and rewrote the kernel-bandwidth code.
+
+None of this changes Heretic's own code, but it changes what Heretic's optimizer does. Our `tpe.py` uses uniform weights like Optuna 5 and the 4.x bandwidth rule; the comparison chapter runs both our TPE and Optuna 5's against Heretic.
+
+::: drawing
+The panel recaps how MOTPE picks its good set: front 1 is the red staircase, front 2 the violet one, and the yellow area is the hypervolume front 1 dominates.
+:::
+

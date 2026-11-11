@@ -1,0 +1,7 @@
+# Heretic 2.1.0 defaults (ARA modifier), same model and budget as the other runs.
+model = "Qwen/Qwen2.5-1.5B-Instruct"
+seed = 0
+n_trials = 100
+n_startup_trials = 30
+checkpoint_action = "restart"
+study_checkpoint_dir = "checkpoints-ara"

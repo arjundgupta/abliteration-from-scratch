@@ -1,0 +1,16 @@
+# Heretic 2.1.0, configured to match heretic-mini: plain directional ablation
+# (no projected direction, no row normalization), same datasets, 100 trials.
+model = "Qwen/Qwen2.5-1.5B-Instruct"
+seed = 0
+n_trials = 100
+n_startup_trials = 30
+checkpoint_action = "restart"
+study_checkpoint_dir = "checkpoints"
+
+modifiers = [
+    { plugin = "heretic.modifiers.abliteration.Abliteration" },
+]
+
+[modifier.Abliteration]
+orthogonalize_direction = false
+row_normalization = "none"

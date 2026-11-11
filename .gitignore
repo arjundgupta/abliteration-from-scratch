@@ -1,0 +1,15 @@
+# dependencies and build output
+site/node_modules/
+site/dist/
+code/.venv/
+**/__pycache__/
+*.egg-info/
+
+# large or machine-specific experiment artifacts
+code/runs/*.pt
+code/runs/*.log
+code/experiments/heretic/checkpoints*/
+code/experiments/heretic/config.*run.toml
+.DS_Store
+code/experiments/heretic/export-*/
+code/experiments/heretic/*.log

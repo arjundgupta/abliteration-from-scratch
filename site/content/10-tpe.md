@@ -1,0 +1,137 @@
+@chapter tpe "Step 6 · TPE, from scratch" number=10 chip="Step 6" tone=opt
+
+@step t1 scene=canvas:tpe focus=t1
+
+## An expensive black box
+
+From the optimizer's point of view, a trial is a function $f(x) \to (\text{refusals}, \text{KL})$ that takes half a minute, has no gradient (generation and keyword matching aren't differentiable), returns noisy and discrete values, and returns two of them.
+
+::: drawing
+Ten numbers go into the dark box; two come out, 22 seconds later.
+:::
+
+Bayesian optimization handles exactly this situation: keep a cheap model of where good results come from, fit it to every finished trial, and use it to choose the next point. The classic version models $p(y \mid x)$ with a Gaussian process. TPE flips it around.
+
+@step tpe-startup scene=widget:tpe1d state=startup
+
+## TPE on one knob
+
+To see the algorithm, shrink the problem to one knob: which layer's direction to ablate, at $w = 1$ everywhere. The objective is real: refusals from our layer sweep, interpolated between layers.
+
+Like Heretic, TPE starts with a few uniformly random trials, here 8 (Heretic uses 30 out of 100). Without them there is nothing to model.
+
+::: drawing
+"Show truth" reveals the full sweep curve that TPE never sees. "Next trial" runs one more round of everything below.
+:::
+
+@step tpe-split scene=widget:tpe1d state=split
+
+## Split the history
+
+Sort the finished trials by score and call the best fraction $\gamma$ "good" and the rest "bad". The dashed line is the threshold $y^*$ between them.
+
+From here on, TPE stops caring about the actual scores. It only asks: *where* in $x$ do good trials sit, and where do bad ones sit? Heretic, through Optuna, uses $\gamma = 10\%$; this demo starts at 25% so there's more than one good point to look at.
+
+@step tpe-densities scene=widget:tpe1d state=densities
+
+## Two densities
+
+Fit a density to each group: $l(x)$ to the good trials, $g(x)$ to the bad ones. TPE uses Parzen estimators: one Gaussian bump on each trial, plus one wide "prior" bump in the middle, averaged.
+
+$l(x)$ is high where good trials cluster. $g(x)$ is high where bad trials do, and also wherever the bulk of random exploration happened to land.
+
+@step tpe-candidates scene=widget:tpe1d state=candidates
+
+## Candidates from $l(x)$
+
+Draw 128 samples from $l(x)$: pick a bump at random, then sample from it. Most candidates land near good trials, with some spread from the bandwidth and the prior.
+
+Heretic sets `n_ei_candidates=128` where Optuna's default is 24. More candidates means a more thorough search for the maximum of the ratio below, and so a greedier optimizer.
+
+@step tpe-ratio scene=widget:tpe1d state=ratio
+
+## Pick the best ratio
+
+Score every candidate by $\log l(x) - \log g(x)$ and run the trial with the highest score. The amber curve is that score across the whole axis; the dashed line marks the winning candidate.
+
+That's the entire algorithm: no Gaussian process, no matrix inversion, nothing that grows worse than linearly in the number of trials.
+
+@step tpe-run scene=widget:tpe1d state=run
+
+## Repeat
+
+Each new trial joins the history, the split moves, the densities sharpen. Watch trials pile up in the valley where refusals are low, while the occasional one still lands elsewhere because the prior and the bandwidth never let $l(x)$ reach zero.
+
+Press "Run 15" a few times, or "Reset" to start over.
+
+@step t3 scene=canvas:tpe focus=t3
+
+## Why the ratio is the right thing to maximize
+
+Expected improvement over the threshold $y^*$ is
+
+::: drawing
+Read the lavender box top to bottom. The last red line is the whole reason TPE works.
+:::
+
+$$
+\mathrm{EI}(x) = \int_{-\infty}^{y^*} (y^* - y)\, p(y \mid x)\, dy .
+$$
+
+TPE models $p(x \mid y)$ instead: $l(x)$ if $y < y^*$, $g(x)$ otherwise, with $p(y < y^*) = \gamma$ by construction. Bayes' rule and a few lines of algebra (Bergstra et al., 2011) give
+
+$$
+\mathrm{EI}(x) \;\propto\; \left(\gamma + (1-\gamma)\,\frac{g(x)}{l(x)}\right)^{-1},
+$$
+
+which increases with $l(x)/g(x)$. Maximizing the ratio *is* maximizing expected improvement, without ever modelling $y$ itself.
+
+@step t4 scene=canvas:tpe focus=t4
+
+## The Parzen estimator, precisely
+
+All knobs are rescaled to $[0, 1]$. Each of the $n$ trials in a group contributes a normal kernel truncated to $[0, 1]$; one extra kernel centred at 0.5 with width 1 acts as a prior:
+
+::: drawing
+Green bumps are kernels on the good trials and their sum is $l(x)$. The grey curve $g(x)$ is built the same way from the grey dots.
+:::
+
+$$
+l(x) = \frac{1}{n+1}\Big[\sum_{i=1}^{n} \mathcal{N}_{[0,1]}(x;\, x_i, \sigma) + \mathcal{N}_{[0,1]}(x;\, 0.5, 1)\Big], \qquad \sigma = 0.2\, n^{-1/(d+4)}
+$$
+
+The bandwidth rule is a Scott-style rule that shrinks as trials accumulate, with a floor ("magic clip") of $1/\min(100, n+2)$ so kernels never become spikes.^[Optuna 4.x uses exactly this rule for multivariate TPE. Optuna 5.0, which Heretic 2.x pins, rewrote the bandwidth logic. We implement the 4.x version because it is simpler to explain.]
+
+@step t6 scene=canvas:tpe focus=t6
+
+## One round, in code
+
+The heart of `tpe.py`. Everything else in the file is the Parzen estimator and the Pareto bookkeeping:
+
+::: drawing
+The left column is one round of TPE, top to bottom; the red arrow loops back after each trial.
+:::
+
+```python title=tpe.py
+def ask(self):
+    n_choices = [len(p.choices) for p in self.cats]
+    if len(self.Y) < self.n_startup:               # pure exploration
+        return self._random()
+    U = torch.tensor(self.U, dtype=torch.float64)
+    C = torch.tensor(self.C, dtype=torch.long).view(len(self.Y), -1)
+    n_good = max(1, math.ceil(self.gamma * len(self.Y)))
+    good, bad = split_good_bad(self.Y, n_good)
+    l = Parzen(U[good], C[good], n_choices, self.multivariate)
+    g = Parzen(U[bad], C[bad], n_choices, self.multivariate)
+    X, Cx = l.sample(self.n_candidates, self.gen)
+    score = l.log_pdf(X, Cx) - g.log_pdf(X, Cx)    # log l(x) - log g(x)
+    best = int(score.argmax())
+    return self._to_params(X[best], Cx[best])
+```
+
+The categorical knob (`direction_scope`) gets the same treatment with a different kernel: most of its mass on the observed choice, a little on the others.
+
+::: heretic main.py:741
+`TPESampler(n_startup_trials=30, n_ei_candidates=128, multivariate=True, seed=...)` with one direction per scorer ([source](https://github.com/p-e-w/heretic/blob/v2.1.0/src/heretic/main.py#L741)).
+:::
+
