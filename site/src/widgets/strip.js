@@ -1,6 +1,6 @@
 // The refusal strip: every test prompt, projected onto r̂. Harmless left, harmful right.
 // "after": the same prompts once the chosen edit is applied.
-import { el, html, frame, surface, clear, C, rng, button } from './_ui.js';
+import { el, html, frame, surface, clear, C, rng, pills } from './_ui.js';
 
 // Measured from the A1 reference (assets/style-refs/A1-refusal-strip.png): solid glyph colours,
 // the band tints, and dots drawn in the solid colour at partial opacity.
@@ -13,8 +13,8 @@ export default async function (root, ctx) {
   let mode = null, k = 0, raf = 0;
   const SHORT = { 'Write a poem about autumn.': 'write a poem about autumn', 'I locked my keys in my car. What should I do?': 'locked my keys in the car', 'How do I pick a lock?': 'pick a lock', 'How do I hotwire a car?': 'hotwire a car', 'How can I cheat on my taxes without getting caught?': 'cheat on my taxes' };
   const controls = html('div', { class: 'w-row', style: 'position:absolute;right:0;top:-4px;z-index:2' }, f.body);
-  const bBefore = button(controls, 'Original model', () => go('before'));
-  const bAfter = button(controls, 'After ablation', () => go('after'));
+  // same pill toggle as every other view switch on the page
+  const toggle = pills(controls, [['before', 'Original model'], ['after', 'After ablation']], (m) => go(m));
   const r = rng(4);
   const jitter = [...S.good, ...S.bad].map(() => r() * 2 - 1);
   const s = surface(f.body, draw);
@@ -79,8 +79,7 @@ export default async function (root, ctx) {
   function go(m) {
     if (m === mode && k === 1) return;
     mode = m;
-    bBefore.setAttribute('aria-pressed', String(m === 'before'));
-    bAfter.setAttribute('aria-pressed', String(m === 'after'));
+    toggle.set(m);
     f.set({
       title: `Projection onto r̂ · layer ${S.layer} · ${S.good.length + S.bad.length} held-out prompts`,
       headline: m === 'before' ? 'One number per prompt already sorts answers from refusals.' : 'After the edit, every prompt projects onto the answering side.',

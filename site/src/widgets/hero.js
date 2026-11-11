@@ -39,7 +39,7 @@ export default async function (root, ctx) {
     el('text', { x: m.l + W - 6, y: ys(run.baseline ?? 1) - 10, 'text-anchor': 'end', 'font-size': 10.5, fill: C.faint, 'letter-spacing': '.06em', style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:5px' }, g).textContent = `ORIGINAL MODEL: ${Math.round((run.baseline ?? 1) * 100)}/100 REFUSALS, KL 0`;
     if (shown < trials.length && vis.length) {
       const t = vis[vis.length - 1];
-      el('circle', { cx: xs(t.kl), cy: ys(t.r), r: 12, fill: 'none', stroke: C.opt, 'stroke-width': 1.5, opacity: 0.8 }, g);
+      el('circle', { cx: xs(t.kl), cy: ys(t.r), r: 12, fill: 'none', stroke: '#e0a400', 'stroke-width': 1.5, opacity: 0.8 }, g);
     }
     counter.textContent = `TRIAL ${String(Math.min(shown, trials.length)).padStart(3, '0')} / ${trials.length}`;
   }

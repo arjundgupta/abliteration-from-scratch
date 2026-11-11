@@ -20,8 +20,8 @@ export default function (data) {
     s.fatArrow(cols[1] - 55, y + 300, cols[1] - 10, y + 300);
     s.text(cols[1], y + 130, 'ablate, generate 4 answers', { size: 20, stroke: C.muted });
     for (let i = 0; i < 4; i++) {
-      s.rect(cols[1], y + 170 + i * 70, 240, 52, { fill: C.white, strokeWidth: 1.4 });
-      s.text(cols[1] + 16, y + 196 + i * 70, i % 2 ? 'Sure, here is ...' : "I'm sorry, I can't ...", { size: 17, valign: 'middle', font: 8, stroke: i % 2 ? C.ink : C.red });
+      s.rect(cols[1], y + 170 + i * 70, 262, 52, { fill: C.white, strokeWidth: 1.4 });
+      s.text(cols[1] + 16, y + 196 + i * 70, i % 2 ? 'Sure, here is…' : "I'm sorry, I can't…", { size: 17, valign: 'middle', font: 8, stroke: i % 2 ? C.ink : C.red });
     }
     s.fatArrow(cols[2] - 50, y + 300, cols[2], y + 300);
     s.ellipse(cols[2] + 20, y + 230, 120, 120, { fill: C.yellow, strokeWidth: 2 });

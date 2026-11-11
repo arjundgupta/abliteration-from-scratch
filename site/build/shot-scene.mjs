@@ -7,7 +7,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const data = {};
 for (const f of fs.readdirSync(path.join(ROOT, 'data')).filter((f) => f.endsWith('.json'))) data[path.basename(f, '.json')] = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'));
 const file = process.argv[2];
-const scene = (await import(path.join(ROOT, 'scenes', file))).default(data);
+const scene = (await import(path.join(ROOT, 'scenes', file))).default(data).compact();
 const { svg, viewBox } = renderSVG(scene);
 const dir = '/tmp/abl-shots';
 fs.mkdirSync(dir + '/fonts', { recursive: true });

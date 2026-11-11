@@ -125,6 +125,7 @@ figure.code { position: relative; }
 figure.code.overflows::after { content: ""; position: absolute; right: 0; bottom: 0; top: 33px; width: 48px; pointer-events: none; background: linear-gradient(to right, #f6f5f100, #f6f5f1 85%); }
 figure.code.overflows::before { content: "scroll →"; position: absolute; z-index: 1; right: 10px; bottom: 6px; font: 500 10px var(--mono); color: var(--faint); }
 figure.code pre { margin: 0; padding: 14px 16px; overflow-x: auto; font: 12.3px/1.6 var(--mono); scrollbar-width: thin; white-space: pre-wrap; overflow-wrap: anywhere; }
+figure.code pre .ln { display: block; min-height: 1.6em; padding-left: calc(var(--i) + 4ch); text-indent: -4ch; white-space: pre-wrap; overflow-wrap: anywhere; }
 figure.code code { background: none; padding: 0; font-size: inherit; }
 .hljs-keyword, .hljs-built_in.hljs-keyword { color: #7b3fc4; }
 .hljs-string { color: #089870; }
@@ -149,11 +150,11 @@ eqn .katex-display { margin: 0; }
 
 /* notes */
 .drawing-note { margin: 4px 0 20px; padding: 2px 0 2px 16px; border-left: 2px solid var(--resid); }
-.drawing-note p { font-size: 16px !important; color: #333; margin-bottom: 10px; }
+.drawing-note p:not(.label) { font-size: 16px !important; color: #333; margin-bottom: 10px; }
 .label { font: 500 10.5px/1.4 var(--mono) !important; letter-spacing: .08em; text-transform: uppercase; color: var(--secondary) !important; margin: 0 0 6px !important; }
 .heretic-note { margin: 6px 0 22px; padding: 14px 16px 2px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); }
-.heretic-note p, .heretic-note li { font-size: 15.5px !important; line-height: 1.55 !important; }
-.heretic-note .label { display: flex; align-items: center; gap: 8px; }
+.heretic-note p:not(.label), .heretic-note li { font-size: 15.5px !important; line-height: 1.55 !important; }
+.heretic-note .label { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .heretic-note .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
 .heretic-note .where { text-transform: none; letter-spacing: 0; color: var(--faint); }
 .side-note { margin: 4px 0 20px; padding: 0 0 0 16px; border-left: 2px solid var(--rule); }
@@ -260,6 +261,7 @@ eqn .katex-display { margin: 0; }
   /* phones: the chart comes first at a fixed, fully visible height; controls and caption follow (the pane scrolls) */
   .widget { padding: 44px 14px 12px; overflow-y: auto; overflow-x: hidden; }
   .widget .w-title { display: none; }
+  .widget.more-below::after { content: "more below ↓"; position: sticky; bottom: -12px; display: block; margin: 0 -14px -12px; padding: 22px 0 8px; text-align: center; font: 500 10.5px var(--mono); letter-spacing: .06em; color: var(--secondary); background: linear-gradient(to bottom, #fbfbfa00, var(--paper) 55%); pointer-events: none; }
   .widget .w-headline { font-size: 17px; margin-bottom: 6px; }
   .widget .w-body { flex: none; display: flex; flex-direction: column; gap: 8px; }
   .widget .w-body > * { order: 2; }
@@ -277,3 +279,11 @@ eqn .katex-display { margin: 0; }
   .reader { scroll-behavior: auto; }
   * { transition-duration: 0s !important; animation: none !important; }
 }
+
+/* phone: the canvas fits a panel's height; this chip says the rest is a drag away */
+.pan-hint { position: absolute; z-index: 5; right: 10px; top: 46px; padding: 4px 10px; border-radius: 99px; background: #1a1a1aD9; color: #fff; font: 500 10.5px var(--mono); letter-spacing: .04em; pointer-events: none; animation: hint-in 4.5s ease-out both; }
+.scene-layer.pan-more::after { content: ""; position: absolute; z-index: 4; right: 0; top: 40px; bottom: 36px; width: 34px; background: linear-gradient(to right, #fbfbfa00, var(--paper)); pointer-events: none; }
+.pan-hint[hidden] { display: none; }
+@keyframes hint-in { 0% { opacity: 0; transform: translateY(-4px); } 8%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pan-hint { animation: none; opacity: .9; } }
+

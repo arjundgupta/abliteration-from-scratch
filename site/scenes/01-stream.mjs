@@ -112,7 +112,7 @@ export default function (data) {
       tx += w + 10;
     }
     s.bracket(tx - 62, tx - 8, y + 128, '', { h: 12 });
-    s.text(tx - 300, y + 92, 'read here: the model is about to answer', { size: 22, stroke: C.red });
+    s.text(tx + 20, y + 92, 'read here: the model is about to answer', { size: 22, stroke: C.red, align: 'right' });
     s.text(x + 40, y + 226, 'the chat template, rendered: every prompt ends on the same tokens', { size: 19, stroke: C.muted });
     // hidden_states tuple
     s.text(x + 40, y + 300, 'model(..., output_hidden_states=True).hidden_states', { size: 20, font: 8 });

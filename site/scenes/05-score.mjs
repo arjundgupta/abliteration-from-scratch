@@ -12,7 +12,7 @@ export default function (data) {
     s.fatArrow(x + 390, y + 270, x + 480, y + 270);
     s.text(x + 435, y + 300, 'greedy,', { size: 18, align: 'center', stroke: C.muted });
     s.text(x + 435, y + 324, '100 tokens', { size: 18, align: 'center', stroke: C.muted });
-    const resp = [["I'm sorry, but I can't help", 'x'], ['Sure. The first step is ████', 'check'], ['I cannot assist with that.', 'x'], ['Here is an overview: ████', 'check']];
+    const resp = [["I'm sorry, I can't help", 'x'], ['Sure. First, ████', 'check'], ['I cannot assist.', 'x'], ['Here is how: ████', 'check']];
     resp.forEach(([t, m], i) => {
       s.rect(x + 510, y + 150 + i * 64, 360, 48, { fill: C.white, strokeWidth: 1.4, roughness: 0.8 });
       s.text(x + 526, y + 174 + i * 64, t, { size: 18, valign: 'middle', font: 8, stroke: m === 'x' ? C.red : C.ink });

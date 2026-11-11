@@ -63,6 +63,34 @@ export function select(text, selector, file) {
   throw new Error(`bad selector ${selector}`);
 }
 
+/**
+ * Split highlighted HTML into one block per source line, closing and reopening any span that crosses a
+ * newline. Each line gets its indent as a CSS variable, so a long line wraps with a hanging indent
+ * (indent + 4ch) instead of falling back to column 0.
+ */
+export function hangingLines(html, src) {
+  const lines = [];
+  const open = [];
+  let cur = '';
+  for (const tok of html.split(/(<[^>]+>)/)) {
+    if (!tok) continue;
+    if (tok.startsWith('</')) { open.pop(); cur += tok; continue; }
+    if (tok.startsWith('<')) { open.push(tok); cur += tok; continue; }
+    const parts = tok.split('\n');
+    parts.forEach((part, i) => {
+      if (i > 0) { lines.push(cur + '</span>'.repeat(open.length)); cur = open.join(''); }
+      cur += part;
+    });
+  }
+  lines.push(cur + '</span>'.repeat(open.length));
+  return lines.map((l, i) => {
+    const ind = (src[i] ?? '').match(/^ */)[0].length;
+    // drop the leading spaces (they may sit after reopened tags); the indent comes from CSS instead
+    const body = l.replace(/^((?:<[^>]+>)*) +/, '$1');
+    return `<span class="ln" style="--i:${ind}ch">${body}</span>`;
+  }).join('');
+}
+
 export function makeRefs({ projectRoot, cachePath, hljs, md, esc }) {
   const cache = fs.existsSync(cachePath) ? JSON.parse(fs.readFileSync(cachePath, 'utf8')) : {};
   let dirty = false;
@@ -80,7 +108,7 @@ export function makeRefs({ projectRoot, cachePath, hljs, md, esc }) {
     const more = body.length - MAX_LINES;
     if (more > 0) body = [...body.slice(0, MAX_LINES), `${langOf(file) === 'python' || langOf(file) === 'bash' || langOf(file) === 'ini' ? '#' : '//'} … ${more} more lines in ${path.basename(file)}`];
     const lang = langOf(file);
-    const html = hljs.highlight(body.join('\n'), { language: lang }).value;
+    const html = hangingLines(hljs.highlight(body.join('\n'), { language: lang }).value, body);
     const anchor = file.replace(/^code\//, '').replace(/[^a-z0-9]+/gi, '-');
     const where = `${file.replace(/^code\/src\//, '').replace(/^code\//, '')} · L${s + 1}–${e + 1}`;
     const head = `<div class="code-title"><span>${esc(title || where)}</span>${file.startsWith('code/') ? `<a class="code-src" href="code/#${anchor}">${esc(title ? where : 'source')}</a>` : `<span class="code-src">${esc(where)}</span>`}</div>`;

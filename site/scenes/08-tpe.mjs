@@ -23,10 +23,10 @@ export default function (data) {
     s.rect(x + 900, y + 230, 260, 130, { fill: C.white, strokeWidth: 2 });
     s.text(x + 920, y + 252, 'refusals = 0.07', { size: 22, stroke: C.rose });
     s.text(x + 920, y + 300, 'KL = 0.041', { size: 22, stroke: C.blueInk });
-    s.lines(x + 440, y + 500, [
+    s.lines(x + 380, y + 530, [
       ['no gradient: generation and keyword matching aren\'t differentiable', { stroke: C.red }],
       ['refusals move in steps of 1/100; two numbers, not one', { stroke: C.red }],
-      'so: use every finished trial to choose the next one (Bayesian optimization)',
+      'so: let every finished trial choose the next (Bayesian optimization)',
     ], { size: 21 });
   }
 
@@ -114,9 +114,9 @@ export default function (data) {
     s.line(lCurve, { stroke: '#2f9e44', strokeWidth: 3.5, curved: true });
     s.text(X(0.72) + 10, ay - ah * 0.86, 'l(x)', { size: 26, stroke: '#2f9e44' });
     s.text(X(0.2), ay - 150, 'g(x)', { size: 26, stroke: C.muted });
-    s.mathBox(x + 820, y + 140, 380, 290);
-    s.lines(x + 836, y + 158, [
-      'l(x) = 1/(n+1) [ Σ_i N(x; x_i, σ)', '          + N(x; 0.5, 1) ]',
+    s.mathBox(x + 800, y + 140, 410, 290);
+    s.lines(x + 816, y + 158, [
+      'l(x) = 1/(n+1) [ Σ_i N(x; x_i, σ)', '        + N(x; 0.5, 1) ]',
       ['σ = 0.2 n^{-1/(d+4)}', { stroke: C.red }],
       ['truncated to [0, 1]', { size: 21 }],
       ['σ at least 1 / min(100, n + 2)', { size: 21 }],
@@ -131,7 +131,7 @@ export default function (data) {
   // ---------------------------------------------------------------- 5. two objectives
   {
     const [x, y] = at(4);
-    s.panel('t5', x, y, PW, PH, { title: '5. Two objectives', question: 'Who counts as "good" now?' });
+    s.panel('t5', x, y, PW, PH, { title: '5. Two objectives', question: 'Who counts as “good” now?' });
     const ox = x + 100, oy = y + 560, w = 560, h = 380;
     s.arrow([[ox - 6, oy], [ox + w + 20, oy]], { strokeWidth: 2 });
     s.arrow([[ox, oy + 6], [ox, oy - h - 20]], { strokeWidth: 2 });
@@ -154,9 +154,9 @@ export default function (data) {
     for (const p of f1) { const [a, b] = P(...p); s.ellipse(a - 9, b - 9, 18, 18, { fill: C.green, stroke: '#2f9e44', strokeWidth: 1.6 }); }
     for (const p of f2) { const [a, b] = P(...p); s.ellipse(a - 8, b - 8, 16, 16, { fill: C.purple, stroke: C.violet, strokeWidth: 1.4 }); }
     for (const p of rest) { const [a, b] = P(...p); s.ellipse(a - 7, b - 7, 14, 14, { fill: C.grey, stroke: C.muted, strokeWidth: 1.2 }); }
-    s.text(P(0.32, 0.24)[0] + 10, P(0.32, 0.24)[1] - 4, 'front 1 (Pareto)', { size: 20, stroke: C.red });
-    s.text(P(0.43, 0.36)[0] + 14, P(0.43, 0.36)[1] - 10, 'front 2', { size: 20, stroke: C.violet });
-    s.text(P(0.6, 0.6)[0], P(0.6, 0.6)[1] - 70, 'shaded: hypervolume', { size: 19, stroke: C.amber });
+    s.text(P(0.3, 0.2)[0] + 14, P(0.3, 0.2)[1] - 34, 'front 1 (Pareto)', { size: 20, stroke: C.red });
+    s.text(P(0.43, 0.36)[0] + 14, P(0.43, 0.36)[1] - 38, 'front 2', { size: 20, stroke: C.violet });
+    s.text(P(0.98, 0.98)[0], P(0.98, 0.98)[1] - 30, 'shaded: hypervolume of front 1', { size: 19, stroke: C.amber, align: 'right' });
     s.lines(x + 760, y + 150, [
       'a dominates b: no worse on both,', 'better on at least one.',
       ['', {}],
@@ -185,7 +185,7 @@ export default function (data) {
     s.text(x + 590, y + 430, 'uniform random, to have a history.', { size: 21 });
     s.text(x + 590, y + 490, 'Heretic: Optuna\'s TPESampler with', { size: 21, stroke: C.muted });
     s.text(x + 590, y + 520, 'multivariate=True, n_ei_candidates=128,', { size: 21, stroke: C.muted });
-    s.text(x + 590, y + 550, 'n_startup_trials=30. Ours: tpe.py, 211 lines.', { size: 21, stroke: C.muted });
+    s.text(x + 590, y + 550, 'n_startup_trials=30. Ours: tpe.py, 213 lines.', { size: 21, stroke: C.muted });
   }
   return s;
 }

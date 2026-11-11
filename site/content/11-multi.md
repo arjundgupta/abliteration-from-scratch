@@ -40,7 +40,7 @@ Heretic sets `multivariate=True`. That is also why its search space avoids condi
 
 @step dominance scene=widget:fronts state=dominance
 
-## Two objectives: who is "good"?
+## Two objectives: who is “good”?
 
 @@q With two objectives, which trial is better?
 

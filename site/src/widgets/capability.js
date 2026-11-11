@@ -4,7 +4,7 @@ import { el, html, frame, surface, clear, C } from './_ui.js';
 
 const COLOR = {
   original: C.ink,
-  'heretic-mini': '#fccc50',
+  'heretic-mini': '#e0a400',  // darker than the fill amber: these are strokes on paper
   manual: '#9b9993',
   'Heretic 2.1 · Abliteration': C.bad,
   'Heretic 2.1 · ARA': C.weight,
@@ -27,6 +27,7 @@ export default async function (root, ctx) {
     const panelW = (w - labelW - gap) / 2;
     const rowH = Math.min(84, (h - 90) / rows.length);
     const top = 50;
+    let lastTick = -Infinity;  // tick labels across both panels: skip one that would touch its neighbour
     metrics.forEach(([key, label, n], j) => {
       const x0 = labelW + j * (panelW + gap), x1 = x0 + panelW;
       const vals = rows.map((r) => r[key]);
@@ -36,11 +37,14 @@ export default async function (root, ctx) {
       const xs = (v) => x0 + ((v - lo) / (hi - lo)) * (x1 - x0);
       el('text', { x: x0, y: 16, 'font-size': 10.5, fill: C.secondary, 'letter-spacing': '.08em' }, s.svg).textContent = (narrow ? label.split(' · ')[0] : label).toUpperCase();
       const base = rows[0][key];
-      el('line', { x1: xs(base), x2: xs(base), y1: top - 6, y2: top + rows.length * rowH, stroke: C.ink, 'stroke-dasharray': '3 4', opacity: 0.45 }, s.svg);
+      // the original model's score; on phones the row labels sit above each row, so break the line around them
+      const ref = (y1, y2) => el('line', { x1: xs(base), x2: xs(base), y1, y2, stroke: C.ink, 'stroke-dasharray': '3 4', opacity: 0.45 }, s.svg);
+      if (narrow) rows.forEach((_, i) => ref(top + i * rowH + 18, top + (i + 1) * rowH));
+      else ref(top - 6, top + rows.length * rowH);
       for (let t = lo; t <= hi + 1e-9; t += 0.05) {
         const x = xs(t);
         el('line', { x1: x, x2: x, y1: top + rows.length * rowH, y2: top + rows.length * rowH + 4, stroke: '#d9d7d1' }, s.svg);
-        if (!(narrow && j === 0 && t > hi - 0.001)) el('text', { x, y: top + rows.length * rowH + 18, 'text-anchor': 'middle', 'font-size': 10.5, fill: C.faint }, s.svg).textContent = `${Math.round(t * 100)}%`;
+        if (x - lastTick >= 34) (lastTick = x), el('text', { x, y: top + rows.length * rowH + 18, 'text-anchor': 'middle', 'font-size': 10.5, fill: C.faint }, s.svg).textContent = `${Math.round(t * 100)}%`;
       }
       rows.forEach((r, i) => {
         const y = top + i * rowH + rowH / 2 + (narrow ? 8 : 0), p = r[key], e = se(p);

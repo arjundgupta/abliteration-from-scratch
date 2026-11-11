@@ -2,7 +2,7 @@
 
 @step sc1 scene=canvas:score focus=sc1
 
-## Refusals: count the "no"s
+## Refusals: count the “no”s
 
 @@q How do we count refusals?
 

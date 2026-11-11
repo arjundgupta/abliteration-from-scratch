@@ -1,5 +1,5 @@
 // Shared vocabulary for the hand-drawn scenes.
-import { C, measure } from '../build/excali.mjs';
+import { C, measure, effSize } from '../build/excali.mjs';
 export { Scene, C } from '../build/excali.mjs';
 
 export const PW = 1240, PH = 700, GAP = 90;
@@ -83,4 +83,4 @@ export function bars(s, x, y, w, h, values, o = {}) {
   if (o.labels) o.labels.forEach((l, i) => s.text(x + i * bw + bw / 2, y + h + 8, l, { size: 15, align: 'center', stroke: C.muted }));
 }
 
-export const width = (t, size, fam) => measure(t, size, fam).width;
+export const width = (t, size, fam) => measure(t, effSize(size ?? 20, fam ?? 5), fam).width;

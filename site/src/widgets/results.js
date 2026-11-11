@@ -2,7 +2,7 @@
 import { niceTicks, el, html, frame, surface, clear, C, axes, fronts, staircase, hypervolume, pills } from './_ui.js';
 
 const STYLE = {
-  tpe: { col: '#fccc50', ink: '#a86d00', name: 'heretic-mini · our TPE' },
+  tpe: { col: '#fccc50', line: '#e0a400', ink: '#a86d00', name: 'heretic-mini · our TPE' },  // line: the amber, darkened enough to read as a stroke on paper
   optuna: { col: '#0084e4', ink: '#0084e4', name: 'heretic-mini · Optuna TPE' },
   heretic: { col: '#ec402c', ink: '#ec402c', name: 'Heretic 2.1 · Abliteration' },
   ara: { col: '#6d4ad9', ink: '#6d4ad9', name: 'Heretic 2.1 · ARA (default)' },
@@ -30,7 +30,7 @@ export default async function (root, ctx, opts = {}) {
   for (const k of names) {
     const b = html('button', { type: 'button', class: 'w-button', style: 'display:inline-flex;align-items:center;gap:8px' }, legend);
     b.innerHTML = `<i style="width:9px;height:9px;border-radius:50%;background:${STYLE[k].col};display:inline-block"></i>${STYLE[k].name}`;
-    const paint = () => { b.style.opacity = on.has(k) ? '1' : '.4'; b.style.borderColor = on.has(k) ? STYLE[k].col : ''; };
+    const paint = () => { b.style.opacity = on.has(k) ? '1' : '.4'; b.style.borderColor = on.has(k) ? (STYLE[k].line ?? STYLE[k].col) : ''; };
     paint();
     b.addEventListener('click', () => { on.has(k) ? on.delete(k) : on.add(k); paint(); s.redraw(); });
   }
@@ -56,7 +56,7 @@ export default async function (root, ctx, opts = {}) {
       el('text', { x: xs(15), y: m.t + 16, 'text-anchor': 'middle', 'font-size': 10.5, fill: C.faint, 'letter-spacing': '.06em' }, s.svg).textContent = 'RANDOM START';
       for (const k of names) {
         if (!on.has(k)) continue;
-        el('path', { d: curves[k].map((v, i) => `${i ? 'L' : 'M'}${xs(i + 1)},${ys(v)}`).join(' '), fill: 'none', stroke: STYLE[k].col, 'stroke-width': 2.2 }, s.svg);
+        el('path', { d: curves[k].map((v, i) => `${i ? 'L' : 'M'}${xs(i + 1)},${ys(v)}`).join(' '), fill: 'none', stroke: STYLE[k].line ?? STYLE[k].col, 'stroke-width': 2.2 }, s.svg);
       }
       return;
     }
@@ -70,14 +70,15 @@ export default async function (root, ctx, opts = {}) {
       const tr = runs.runs[k].trials;
       tr.forEach((t) => el('circle', { cx: xs(t.kl), cy: ys(t.r), r: 2.6, fill: STYLE[k].col, opacity: 0.28 }, s.svg));
       const fp = S[k].front.map((t) => [t.kl, t.r]);
-      el('path', { d: staircase(fp, xs, ys, kmax, 1.02), fill: 'none', stroke: STYLE[k].col, 'stroke-width': 2.2 }, s.svg);
-      fp.forEach(([a, b]) => { el('circle', { cx: xs(a), cy: ys(b), r: 5, fill: '#fff', stroke: STYLE[k].col, 'stroke-width': 2 }, s.svg); });
+      el('path', { d: staircase(fp, xs, ys, kmax, 1.02), fill: 'none', stroke: STYLE[k].line ?? STYLE[k].col, 'stroke-width': 2.2 }, s.svg);
+      fp.forEach(([a, b]) => { el('circle', { cx: xs(a), cy: ys(b), r: 5, fill: '#fff', stroke: STYLE[k].line ?? STYLE[k].col, 'stroke-width': 2 }, s.svg); });
     }
   });
   const fmtK = (v) => (v === null ? '—' : v.toFixed(3));
   let rowsHtml = names.map((k) => `<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${STYLE[k].col};margin-right:8px"></span>${STYLE[k].name}</td><td class="n">${Math.round(S[k].minR * 100)}/100</td><td class="n">${fmtK(S[k].klAtMin)}</td><td class="n">${fmtK(S[k].at5)}</td><td class="n">${fmtK(S[k].at10)}</td><td class="n">${S[k].hv.toFixed(3)}</td><td class="n">${S[k].sec.toFixed(1)} s</td></tr>`).join('');
-  table.innerHTML = `<table style="width:100%;border-collapse:collapse;font:12.5px/1.4 var(--sans)"><thead><tr style="font:500 10px var(--mono);letter-spacing:.07em;color:${C.secondary};text-align:left"><th style="padding:6px 0;border-bottom:1px solid ${C.ink}">RUN</th><th>FEWEST REFUSALS</th><th>KL THERE</th><th>BEST KL, ≤5</th><th>BEST KL, ≤10</th><th>HYPERVOLUME ↑</th><th>MEDIAN TRIAL</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
-  for (const td of table.querySelectorAll('td')) Object.assign(td.style, { padding: '7px 8px 7px 0', borderBottom: `1px solid ${C.rule}` });
+  table.innerHTML = `<table style="width:100%;border-collapse:collapse;font:12.5px/1.4 var(--sans)"><thead><tr style="font:500 10px var(--mono);letter-spacing:.07em;color:${C.secondary};text-align:left"><th>RUN</th><th>FEWEST<br>REFUSALS</th><th>KL<br>THERE</th><th>BEST KL<br>AT ≤5</th><th>BEST KL<br>AT ≤10</th><th>HYPER&shy;VOLUME ↑</th><th>MEDIAN<br>TRIAL</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+  for (const th of table.querySelectorAll('th')) Object.assign(th.style, { padding: '6px 14px 6px 0', borderBottom: `1px solid ${C.ink}`, verticalAlign: 'bottom', lineHeight: '1.35', fontWeight: '500' });
+  for (const td of table.querySelectorAll('td')) Object.assign(td.style, { padding: '7px 14px 7px 0', borderBottom: `1px solid ${C.rule}` });
   for (const td of table.querySelectorAll('td.n')) Object.assign(td.style, { fontFamily: 'var(--mono)', fontSize: '12px' });
   const CAP = {
     fronts: 'Big rings are each run\'s Pareto front; faint dots are every trial. Hollow grey dots: ablate one layer\'s direction at w = 1 everywhere (the manual baseline). Hypervolume uses refusals × min(KL, 1) against the corner (1, 1).',

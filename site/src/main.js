@@ -31,7 +31,8 @@ class CanvasLayer {
     this.meta = scenes[name];
     const [mx, my, w, h] = this.meta.viewBox;
     this.vb = { mx, my, w, h };
-    el.innerHTML = `<div class="viewport"><div class="world"></div></div><div class="loading">Drawing…</div>`;
+    el.innerHTML = `<div class="viewport"><div class="world"></div></div><div class="loading">Drawing…</div><div class="pan-hint" hidden>Drag sideways to see the whole panel ↔</div>`;
+    this.hint = el.querySelector('.pan-hint');
     this.viewport = el.querySelector('.viewport');
     this.world = el.querySelector('.world');
     Object.assign(this.world.style, { width: `${w}px`, height: `${h}px` });
@@ -111,10 +112,17 @@ class CanvasLayer {
     const vw = this.viewport.clientWidth, vh = this.viewport.clientHeight;
     if (!vw || !vh) return;
     const [bx, by, bw, bh] = this.bounds(overview ? 'all' : this.focus);
-    const top = 58, bottom = 46, pad = vw < 520 ? 12 : 30;
-    const scale = Math.min((vw - 2 * pad) / bw, (vh - top - bottom - pad) / bh, 1.5);
-    const x = (vw - bw * scale) / 2 - (bx - this.vb.mx) * scale;
+    const phone = vw < 520, top = phone ? 46 : 58, bottom = phone ? 40 : 46, pad = phone ? 12 : 30;
+    let scale = Math.min((vw - 2 * pad) / bw, (vh - top - bottom - pad) / bh, 1.5);
+    // Phones: a whole panel at the pane's width shrinks handwriting to ~6px. Fit the panel's height instead,
+    // start at its left edge (title and question), and let the reader drag sideways for the rest.
+    const pan = phone && !overview && this.focus !== 'all';
+    if (pan) scale = Math.min((vh - top - bottom - pad) / bh, 0.62);
+    const wide = pan && bw * scale > vw - 2 * pad;
+    const x = wide ? pad - (bx - this.vb.mx) * scale : (vw - bw * scale) / 2 - (bx - this.vb.mx) * scale;
     const y = top + (vh - top - bottom - bh * scale) / 2 - (by - this.vb.my) * scale;
+    this.hint.hidden = !wide;
+    this.el.classList.toggle('pan-more', wide);
     this.setCamera({ x, y, scale }, animate);
     this.renderFocus(overview);
   }
@@ -179,6 +187,8 @@ class CanvasLayer {
   }
 
   detach() {
+    this.hint.hidden = true;
+    this.el.classList.remove('pan-more');
     if (this.detached) return;
     this.detached = true;
     this.world.classList.remove('focused');
@@ -389,6 +399,13 @@ if (new URLSearchParams(location.search).has('selftest')) {
     document.body.dataset.selftest = JSON.stringify({ steps: steps.length, errors });
   })();
 }
+
+// Phones: a figure's controls can sit below the fold of its pane. Say so until the reader scrolls there.
+const markMore = (w) => w.classList.toggle('more-below', w.scrollHeight > w.clientHeight + 8 && w.scrollTop + w.clientHeight < w.scrollHeight - 8);
+document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('widget')) markMore(e.target); }, true);
+const markAllMore = () => document.querySelectorAll('.widget').forEach(markMore);
+new ResizeObserver(markAllMore).observe(stage);
+setInterval(markAllMore, 1500);  // widgets render asynchronously and re-render on interaction
 
 // Code blocks that are wider than the column get a fade on the right edge, so it's clear they scroll.
 const markOverflow = () => { for (const pre of document.querySelectorAll('figure.code pre')) pre.parentElement.classList.toggle('overflows', pre.scrollWidth > pre.clientWidth + 2 && pre.scrollLeft + pre.clientWidth < pre.scrollWidth - 2); };

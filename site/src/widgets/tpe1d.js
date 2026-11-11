@@ -89,7 +89,7 @@ export default async function (root, ctx) {
     const N = 200;
     const lv = [], gv = [], rv = [];
     for (let k = 0; k <= N; k++) { const u = k / N; const a = l.logpdf([u]), b = g.logpdf([u]); lv.push(Math.exp(a)); gv.push(Math.exp(b)); rv.push(a - b); }
-    const dmax = Math.max(...lv, ...gv) * (short ? 1.2 : 1);  // headroom for the l(x), g(x) labels
+    const dmax = Math.max(...lv, ...gv) * 1.22;  // headroom: the l(x), g(x) labels stay below the panel's header row
     const yd = (v) => bot.y + bot.h - (v / dmax) * bot.h;
     el('line', { x1: m.l, x2: m.l + W, y1: bot.y + bot.h, y2: bot.y + bot.h, stroke: '#d9d7d1' }, s.svg);
     if (W > 520) el('text', { x: m.l, y: bot.y - 10, 'font-size': 10.5, fill: C.secondary, 'letter-spacing': '.08em' }, s.svg).textContent = 'DENSITIES OVER x';

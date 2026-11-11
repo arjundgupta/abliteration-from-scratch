@@ -10,7 +10,7 @@ export default function (data) {
     const [x, y] = at(0);
     s.panel('d1', x, y, PW, PH, { title: '1. Difference of means', question: 'What separates the two piles?' });
     s.ellipse(x + 50, y + 130, 640, 500, { stroke: C.muted, strokeWidth: 1.5, strokeStyle: 'dashed', roughness: 1.4 });
-    s.text(x + 80, y + 140, `residuals at layer l (a 2-D sketch of ${m.d}-D)`, { size: 18, stroke: C.muted });
+    s.text(x + 60, y + 96, `residuals at layer l (a 2-D sketch of ${m.d}-D)`, { size: 18, stroke: C.muted });
     cloud(s, x + 230, y + 460, 46, 150, { fill: C.tealFill, stroke: C.teal, seed: 3, sx: 1.2, sy: 0.8 });
     cloud(s, x + 500, y + 300, 46, 150, { fill: C.roseFill, stroke: C.rose, seed: 11, sx: 1.1, sy: 0.8 });
     const cross = (cx, cy, col) => { s.line([[cx - 12, cy - 12], [cx + 12, cy + 12]], { stroke: col, strokeWidth: 4 }); s.line([[cx - 12, cy + 12], [cx + 12, cy - 12]], { stroke: col, strokeWidth: 4 }); };
@@ -22,7 +22,7 @@ export default function (data) {
     s.text(x + 380, y + 400, 'r', { size: 34, stroke: C.red });
     s.mathBox(x + 740, y + 150, 450, 200);
     s.lines(x + 765, y + 172, ['r_{l} = μ_bad_{l} - μ_good_{l}', 'r̂_{l} = r_{l} / |r_{l}|', ['unit length: only the direction', { size: 20, stroke: C.red }], ['matters, not how far apart', { size: 20, stroke: C.red }]], { size: 26 });
-    s.code(x + 740, y + 400, `r = F.normalize(bad.mean(0) - good.mean(0),\n                dim=-1)   # [${m.Lp1}, ${m.d}]`, { size: 17 });
+    s.code(x + 720, y + 400, `r = F.normalize(bad.mean(0)\n        - good.mean(0), dim=-1)\n# [${m.Lp1}, ${m.d}]`, { size: 17 });
     s.text(x + 740, y + 520, 'no training, no labels per token:', { size: 21 });
     s.text(x + 740, y + 552, 'two averages and a subtraction', { size: 21 });
   }
@@ -30,7 +30,7 @@ export default function (data) {
   // ---------------------------------------------------------------- 2. one candidate per layer
   {
     const [x, y] = at(1);
-    s.panel('d2', x, y, PW, PH, { title: '2. One candidate per layer', question: 'Which one is "the" refusal direction?' });
+    s.panel('d2', x, y, PW, PH, { title: '2. One candidate per layer', question: 'Which one is “the” refusal direction?' });
     const step = 1110 / m.L;
     for (let i = 0; i < m.L; i++) {
       const a = -0.25 - Math.sin(i / 5) * 0.5 - i * 0.03;
@@ -61,7 +61,7 @@ export default function (data) {
   // ---------------------------------------------------------------- 3. projected abliteration
   {
     const [x, y] = at(2);
-    s.panel('d3', x, y, PW, PH, { title: '3. Projected abliteration', question: 'Don\'t push away from "helpful"' });
+    s.panel('d3', x, y, PW, PH, { title: '3. Projected abliteration', question: 'Don’t push away from “helpful”' });
     const ox = x + 140, oy = y + 520;
     vec(s, ox, oy, 420, 0, 'μ̂_good', { color: C.teal, lx: -40, ly: 14 });
     vec(s, ox, oy, 260, -300, 'r̂', { color: C.rose, lx: 6, ly: -30 });

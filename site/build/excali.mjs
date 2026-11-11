@@ -109,6 +109,10 @@ function hashSeed(s) {
   return Math.abs(h) % 2 ** 31;
 }
 
+export const TEXT_BOOST = 1.15;
+/** The size text is actually drawn at: small handwriting boosted, with a floor (see Scene.text). */
+export const effSize = (raw, fam = 5) => Math.round(Math.max(raw <= 24 ? raw * TEXT_BOOST : raw, fam === 8 ? 16 : 19));
+
 export class Scene {
   constructor(name) {
     this.name = name;
@@ -157,7 +161,8 @@ export class Scene {
   }
 
   text(x, y, str, o = {}) {
-    const size = Math.max(o.size ?? 20, (o.font ?? 5) === 8 ? 15 : 17);  // legibility floor once the camera scales a panel down
+    // Legibility: the camera shows a 1240-unit panel at ~760px, so small handwriting gets a boost (and a floor).
+    const size = effSize(o.size ?? 20, o.font ?? 5);
     const fam = o.font ?? 5;
     const { width, height } = measure(str, size, fam);
     let tx = x;
@@ -184,7 +189,7 @@ export class Scene {
     this.rect(x, y, w, h, { fill: C.white, strokeWidth: 2.5, roughness: 1.2, ...o.frame });
     if (o.title) this.tag(x + 26, y + 24, o.title, { size: 28, fill: o.tagFill ?? C.pink });
     if (o.question) {
-      const tw = o.title ? measure(o.title, 28).width + 60 : 0;
+      const tw = o.title ? measure(o.title, effSize(28)).width + 60 : 0;
       this.text(x + 26 + tw + 28, y + 30, o.question, { size: 30, stroke: C.red });
     }
     this.panels[id] = [x, y, w, h];
@@ -192,10 +197,47 @@ export class Scene {
     return [x, y, w, h];
   }
 
+  /**
+   * Shrink every panel frame to its content (no empty bands at the bottom or right), then re-pack the
+   * panels down the column with an even gap. Narrower panels also zoom in further when the camera fits them.
+   */
+  compact({ pad = 44, gap = 90, minW = 640 } = {}) {
+    const box = (el) => {
+      if (el.points) {
+        const xs = el.points.map((p) => el.x + p[0]), ys = el.points.map((p) => el.y + p[1]);
+        return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      }
+      return [el.x, el.y, el.x + el.width, el.y + el.height];
+    };
+    const ids = Object.keys(this.panels).sort((a, b) => this.panels[a][1] - this.panels[b][1] || this.panels[a][0] - this.panels[b][0]);
+    const owner = new Map();
+    for (const el of this.elements) {
+      const [x0, y0, x1, y1] = box(el), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      const id = ids.find((k) => { const [x, y, w, h] = this.panels[k]; return cx >= x && cx <= x + w && cy >= y && cy <= y + h; });
+      if (id) owner.set(el, id);
+    }
+    let cursor = null;
+    for (const id of ids) {
+      const [x, y, w, h] = this.panels[id];
+      const mine = this.elements.filter((el) => owner.get(el) === id);
+      const frame = mine.find((el) => el.type === 'rectangle' && el.x === x && el.y === y && el.width === w && el.height === h);
+      let r = x, b = y;
+      for (const el of mine) if (el !== frame) { const bb = box(el); r = Math.max(r, bb[2]); b = Math.max(b, bb[3]); }
+      const nw = Math.min(w, Math.max(minW, r - x + pad)), nh = Math.min(h, b - y + pad);
+      const ny = cursor === null ? y : cursor;
+      const dy = ny - y;
+      for (const el of mine) el.y += dy;
+      if (frame) { frame.width = nw; frame.height = nh; }
+      this.panels[id] = [x, ny, nw, nh];
+      cursor = ny + nh + gap;
+    }
+    return this;
+  }
+
   /** Filled rounded label, e.g. the pink "1. Input preparation" tag. */
   tag(x, y, str, o = {}) {
     const size = o.size ?? 22;
-    const { width, height } = measure(str, size, o.font ?? 5);
+    const { width, height } = measure(str, effSize(size, o.font ?? 5), o.font ?? 5);
     const px = o.padX ?? 22, py = o.padY ?? 10;
     this.rect(x, y, width + 2 * px, height + 2 * py, { fill: o.fill ?? C.pink, strokeWidth: 2, roughness: 0.8, round: o.round, stroke: o.stroke });
     this.text(x + px, y + py, str, { size, font: o.font, stroke: o.color });
@@ -284,7 +326,7 @@ export class Scene {
       const [str, lo] = Array.isArray(it) ? it : [it, {}];
       const size = lo.size ?? o.size ?? 22;
       if (str) this.text(x + (lo.indent ?? 0), cy, str, { size, ...o, ...lo });
-      cy += size * 1.25 * (lo.gap ?? o.gap ?? 1.15);
+      cy += effSize(size, lo.font ?? o.font ?? 5) * 1.25 * (lo.gap ?? o.gap ?? 1.15);
     }
     return cy;
   }
@@ -292,7 +334,7 @@ export class Scene {
   /** A code snippet in Comic Shanns, on a faint box. */
   code(x, y, src, o = {}) {
     const size = o.size ?? 17;
-    const { width, height } = measure(src, size, 8);
+    const { width, height } = measure(src, effSize(size, 8), 8);
     this.rect(x, y, width + 36, height + 26, { fill: o.fill ?? '#f8f9fa', stroke: C.ink, strokeWidth: 1.5, roughness: 0.6 });
     this.text(x + 18, y + 13, src, { size, font: 8, stroke: o.color ?? C.ink });
     return [x, y, width + 36, height + 26];

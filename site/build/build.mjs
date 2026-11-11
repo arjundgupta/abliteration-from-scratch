@@ -7,7 +7,7 @@ import container from 'markdown-it-container';
 import katex from 'katex';
 import hljs from 'highlight.js';
 import { renderSVG, fontFaces } from './excali.mjs';
-import { makeRefs } from './refs.mjs';
+import { makeRefs, hangingLines } from './refs.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -35,7 +35,8 @@ md.renderer.rules.fence = (tokens, idx) => {
   const { content: code, info } = tokens[idx];
   const [lang, ...rest] = info.trim().split(/\s+/);
   const title = (rest.join(' ').match(/title=(\S+)/) || [])[1];
-  const body = lang && hljs.getLanguage(lang) ? hljs.highlight(code.replace(/\n$/, ''), { language: lang }).value : md.utils.escapeHtml(code);
+  const src = code.replace(/\n$/, '');
+  const body = hangingLines(lang && hljs.getLanguage(lang) ? hljs.highlight(src, { language: lang }).value : md.utils.escapeHtml(src), src.split('\n'));
   const head = title ? `<div class="code-title"><span>${title}</span></div>` : '';
   return `<figure class="code">${head}<pre><code class="hljs language-${lang}">${body}</code></pre></figure>\n`;
 };
@@ -132,7 +133,7 @@ fs.mkdirSync(path.join(DIST, 'scenes'), { recursive: true });
 fs.mkdirSync(rel('excalidraw'), { recursive: true });
 for (const file of fs.readdirSync(rel('scenes')).filter((f) => f.endsWith('.mjs') && !f.startsWith('_')).sort()) {
   const mod = await import(rel('scenes', file));
-  const scene = mod.default(data);
+  const scene = mod.default(data).compact();
   const { svg, viewBox, panels, info } = renderSVG(scene);
   fs.writeFileSync(path.join(DIST, 'scenes', `${scene.name}.svg`), svg);
   fs.writeFileSync(rel('excalidraw', `${scene.name}.excalidraw`), JSON.stringify(scene.toExcalidraw(), null, 1));

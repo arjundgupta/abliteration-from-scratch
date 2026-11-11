@@ -33,7 +33,8 @@ export default function (data) {
     s.rect(x + 50, y + 406, 300, 110, { fill: C.purple, strokeWidth: 2 });
     s.text(x + 200, y + 440, m.short, { size: 19, align: 'center' });
     s.text(x + 200, y + 476, `${m.L} blocks, d = ${m.d}`, { size: 20, align: 'center' });
-    s.fatArrow(x + 370, y + 460, x + 470, y + 460, { label: 'hidden_states', labelSize: 19 });
+    s.fatArrow(x + 370, y + 460, x + 470, y + 460);
+    s.text(x + 420, y + 414, 'hidden_states', { size: 15, align: 'center', font: 8, stroke: C.muted });
     for (let i = 0; i < m.Lp1; i++) {
       const cx = x + 490 + i * (377 / m.Lp1);
       s.rect(cx, y + 330, (377 / m.Lp1) * 0.76, 200, { fill: i === 0 ? C.yellow : C.blue, strokeWidth: 1, roughness: 0.5, round: false });
