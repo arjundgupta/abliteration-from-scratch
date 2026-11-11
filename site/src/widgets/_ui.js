@@ -40,7 +40,8 @@ export function surface(parent, draw) {
   const svg = el('svg', { class: 'w-svg', style: 'position:absolute;inset:0;width:100%;height:100%;overflow:visible' }, parent);
   let w = 0, h = 0;
   const redraw = () => {
-    const r = parent.getBoundingClientRect();
+    // on phones the svg sits in the flow below the controls (style.css), so measure the svg itself there
+    const r = (getComputedStyle(svg).position === 'absolute' ? parent : svg).getBoundingClientRect();
     if (!r.width || !r.height) return;
     w = r.width; h = r.height;
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
@@ -168,6 +169,6 @@ export function rng(seed = 1) { let s = seed >>> 0; return () => ((s = (s * 1664
 export function gauss(rand) { let u = 0, v = 0; while (!u) u = rand(); while (!v) v = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 
 export const C = {
-  good: '#0f8a5f', goodSoft: '#cfe7dc', bad: '#e8432e', badSoft: '#f6d5d0', resid: '#1a7fe0', weight: '#6d4ad9',
-  opt: '#f5c542', optInk: '#a86d00', ink: '#1a1a1a', secondary: '#5c5c58', faint: '#8d8c86', rule: '#e3e1dc', grey: '#c9c7c1', paper: '#fbfbfa',
+  good: '#089870', goodSoft: '#cfe7dc', bad: '#ec402c', badSoft: '#f6d5d0', resid: '#0084e4', weight: '#6d4ad9',
+  opt: '#fccc50', optInk: '#a86d00', ink: '#1a1a1a', secondary: '#5c5c58', faint: '#8d8c86', rule: '#e3e1dc', grey: '#c9c7c1', paper: '#fbfbfa',
 };

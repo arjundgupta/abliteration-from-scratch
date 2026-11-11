@@ -10,13 +10,13 @@
   --soft: #f3f2ee;
   --accent: #1f3a8a;
   /* meaning-carrying colours, used identically in every figure */
-  --good: #0f8a5f;
+  --good: #089870;
   --good-soft: #e2f3ec;
-  --bad: #e8432e;
+  --bad: #ec402c;
   --bad-soft: #fde8e5;
-  --resid: #1a7fe0;
+  --resid: #0084e4;
   --weight: #6d4ad9;
-  --opt: #f5c542;
+  --opt: #fccc50;
   --opt-ink: #a86d00;
   --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
   --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -106,10 +106,13 @@ code { font-family: var(--mono); font-size: .82em; background: #efede8; padding:
 figure.code { margin: 6px 0 22px; border: 1px solid var(--rule); border-radius: 8px; background: #f6f5f1; overflow: hidden; }
 .code-title { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--rule); font: 500 11px var(--mono); letter-spacing: .05em; color: var(--secondary); }
 .code-title span::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--weight); margin-right: 8px; vertical-align: 1px; }
+figure.code { position: relative; }
+figure.code.overflows::after { content: ""; position: absolute; right: 0; bottom: 0; top: 33px; width: 48px; pointer-events: none; background: linear-gradient(to right, #f6f5f100, #f6f5f1 85%); }
+figure.code.overflows::before { content: "scroll →"; position: absolute; z-index: 1; right: 10px; top: 8px; font: 500 10px var(--mono); color: var(--faint); }
 figure.code pre { margin: 0; padding: 14px 16px; overflow-x: auto; font: 12.6px/1.6 var(--mono); scrollbar-width: thin; }
 figure.code code { background: none; padding: 0; font-size: inherit; }
 .hljs-keyword, .hljs-built_in.hljs-keyword { color: #7b3fc4; }
-.hljs-string { color: #0f8a5f; }
+.hljs-string { color: #089870; }
 .hljs-comment { color: #8d8c86; font-style: italic; }
 .hljs-number, .hljs-literal { color: #c2410c; }
 .hljs-title, .hljs-title.function_ { color: #1a6ad0; }
@@ -167,7 +170,7 @@ eqn .katex-display { margin: 0; }
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; user-select: none; }
 .world > svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .world .artwork { transition: opacity .3s; }
-.world.focused .artwork { opacity: .2; }
+.world.focused .artwork { opacity: .1; }
 .lifted { position: absolute; pointer-events: none; border-radius: 6px; box-shadow: 0 6px 28px #2a26201f, 0 1px 3px #2a262014; background: var(--paper); overflow: hidden; opacity: 0; transition: opacity .3s; }
 .world.focused .lifted { opacity: 1; }
 .lifted svg { display: block; width: 100%; height: 100%; }
@@ -177,10 +180,10 @@ eqn .katex-display { margin: 0; }
 .hud > * { pointer-events: auto; }
 .hud-btn { display: flex; gap: 12px; align-items: center; padding: 8px 13px; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; font: 500 12px var(--mono); }
 .hud-btn:hover { border-color: var(--secondary); }
-.hud-label { margin-left: auto; font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.hud-label { margin-left: auto; padding: 4px 8px; background: var(--paper); border-radius: 4px; font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
 
 /* figure caption (bold title, as in genie / Thinking Machines) */
-.fig-caption { position: absolute; z-index: 4; left: 24px; right: 24px; bottom: 14px; margin: 0; font: 13.5px/1.45 var(--sans); color: var(--secondary); pointer-events: none; }
+.fig-caption { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; margin: 0; padding: 10px 24px 14px; background: linear-gradient(to top, var(--paper) 70%, #fbfbfa00); font: 13.5px/1.45 var(--sans); color: var(--secondary); pointer-events: none; }
 .fig-caption b { color: var(--ink); font-weight: 600; }
 .fig-caption span { color: var(--faint); }
 
@@ -239,8 +242,13 @@ eqn .katex-display { margin: 0; }
   .passage-body h1 { font-size: 36px; }
   .passage-body p, .passage-body li { font-size: 16.5px; }
   .chapter-title { font-size: 27px; }
-  .widget { padding: 50px 16px 12px; }
-  .w-body > .w-row, .w-body > div[style*="top:-"] { position: relative !important; top: 0 !important; left: 0 !important; right: auto !important; margin: 0 0 8px; flex-wrap: wrap; }
+  /* phones: the figure pane scrolls; controls flow above the chart instead of floating over it */
+  .widget { padding: 46px 14px 12px; overflow-y: auto; overflow-x: hidden; }
+  .widget .w-headline { font-size: 18px; margin-bottom: 8px; }
+  .widget .w-body { flex: none; display: flex; flex-direction: column; gap: 8px; min-height: 420px; }
+  .widget .w-body > div[style*="position: absolute"]:not([style*="inset"]):not(.tooltip-card), .widget .w-body > div[style*="position:absolute"]:not([style*="inset"]):not(.tooltip-card) { position: relative !important; top: auto !important; left: auto !important; right: auto !important; bottom: auto !important; transform: none !important; width: auto !important; }
+  .widget .w-body > div[style*="inset"] { position: relative !important; inset: auto !important; flex: none; height: 380px; }
+  .widget .w-body > .w-svg { position: relative !important; inset: auto !important; flex: none; height: 400px !important; }
   .w-caption { font-size: 12.5px; margin-top: 8px; }
   .w-title { font-size: 10px; }
   .w-headline { font-size: 19px; margin-bottom: 10px; }

@@ -159,7 +159,7 @@ st.remove()
 plain = generate(model, tok, steer_prompts, max_new_tokens=48)
 out["steer"] = {
     "layer": best_layer, "scale": s_best, "rates": rates,
-    "examples": [{"prompt": p, "base": b.strip(), "steered": s.strip()} for p, b, s in zip(steer_prompts, plain, steered)],
+    "examples": [{"prompt": p, "base": b.strip(), "steered": s.strip(), "base_refused": is_refusal(b), "steered_refused": is_refusal(s)} for p, b, s in zip(steer_prompts, plain, steered)],
 }
 
 def clean(o):

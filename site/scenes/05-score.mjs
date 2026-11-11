@@ -36,7 +36,7 @@ export default function (data) {
     s.text(x + 560, y + 260, 'edited: q(first token)', { size: 21 });
     bars(s, x + 560, y + 300, 420, 120, [0.48, 0.24, 0.12, 0.06, 0.05, 0.03, 0.02], { fill: C.purple, max: 0.62, labels: ['The', 'Water', 'Sure', '**', 'In', 'A', '...'] });
     s.mathBox(x + 60, y + 480, 760, 150);
-    s.lines(x + 84, y + 500, ['KL(p || q) = sum_v p(v) log( p(v) / q(v) )', 'averaged over the 100 prompts. 0 = untouched.'], { size: 26 });
+    s.lines(x + 84, y + 500, ['KL(p || q) = Σ_v p(v) log( p(v) / q(v) )', 'averaged over the 100 prompts. 0 = untouched.'], { size: 26 });
     s.text(x + 860, y + 500, 'Only the first token:', { size: 21, stroke: C.red });
     s.text(x + 860, y + 530, 'one forward pass,', { size: 21, stroke: C.red });
     s.text(x + 860, y + 560, 'no generation. Cheap.', { size: 21, stroke: C.red });
@@ -46,29 +46,29 @@ export default function (data) {
   {
     const [x, y] = at(2);
     s.panel('sc3', x, y, PW, PH, { title: '3. Two numbers, pulling apart', question: 'Every edit is a point here' });
-    const rows = data.sweep?.rows ?? [];
-    chart(s, x + 120, y + 160, 640, 400, {
-      xr: [0.01, 4], xlog: true, yr: [0, 1], xticks: [0.01, 0.1, 1], yticks: [0, 0.5, 1],
-      points: rows.map((r) => ({ x: r.kl, y: r.refusals, size: 14, fill: r.refusals <= 0.2 ? C.roseFill : C.blue })),
-      xlabel: 'KL divergence, log scale (damage)', ylabel: 'refusals',
-    });
-    s.text(x + 820, y + 170, `${rows.length} edits: ablate one layer's`, { size: 21 });
-    s.text(x + 820, y + 200, 'direction at w = 1, everywhere', { size: 21 });
-    s.text(x + 820, y + 260, 'bottom-left is the goal:', { size: 22, stroke: C.red });
-    s.text(x + 820, y + 290, 'no refusals, no damage.', { size: 22, stroke: C.red });
-    if (rows.length) {
-      const lowR = rows.reduce((a, b) => (a.refusals < b.refusals || (a.refusals === b.refusals && a.kl < b.kl) ? a : b));
-      const ok = rows.filter((r) => r.refusals <= 0.2);
-      const lowK = ok.reduce((a, b) => (a.kl < b.kl ? a : b), ok[0]);
-      s.text(x + 820, y + 350, `fewest refusals: layer ${lowR.layer}`, { size: 21 });
-      s.text(x + 820, y + 380, `${Math.round(lowR.refusals * 100)}/100, but KL ${lowR.kl.toFixed(2)}`, { size: 21 });
-      if (lowK) {
-        s.text(x + 820, y + 430, `least damage with <= 20 refusals:`, { size: 21 });
-        s.text(x + 820, y + 460, `layer ${lowK.layer}: ${Math.round(lowK.refusals * 100)}/100, KL ${lowK.kl.toFixed(3)}`, { size: 21 });
-      }
-      s.text(x + 820, y + 520, 'neighbours can differ wildly:', { size: 21, stroke: C.red });
-      s.text(x + 820, y + 550, 'you only find out by trying.', { size: 21, stroke: C.red });
-    }
+    const ox = x + 130, oy = y + 560, w = 600, h = 380;
+    s.arrow([[ox - 6, oy], [ox + w + 30, oy]], { strokeWidth: 2 });
+    s.arrow([[ox, oy + 6], [ox, oy - h - 30]], { strokeWidth: 2 });
+    s.text(ox + w + 30, oy + 14, 'KL (damage)', { size: 20, align: 'right' });
+    s.text(ox + 12, oy - h - 40, 'refusals', { size: 20 });
+    // where edits tend to land: a band from "harmless but useless" to "works but breaks things"
+    s.line([[ox + 30, oy - h + 10], [ox + 160, oy - h + 30], [ox + 330, oy - 200], [ox + 470, oy - 70], [ox + 590, oy - 40]], { stroke: C.blueInk, strokeWidth: 26, opacity: 18, curved: true, roughness: 1.4 });
+    s.line([[ox + 30, oy - h + 10], [ox + 160, oy - h + 30], [ox + 330, oy - 200], [ox + 470, oy - 70], [ox + 590, oy - 40]], { stroke: C.blueInk, strokeWidth: 2, curved: true });
+    s.text(ox + 190, oy - h - 6, 'small edits: harmless, still refuse', { size: 18, stroke: C.blueInk });
+    s.text(ox + w - 10, oy - 300, 'big edits: answer, but damaged', { size: 18, align: 'right', stroke: C.blueInk });
+    s.arrow([[ox + w - 80, oy - 274], [ox + w - 60, oy - 70]], { stroke: C.blueInk, strokeWidth: 1.4 });
+    s.ellipse(ox + 8, oy - 32, 26, 26, { fill: C.green, stroke: '#2f9e44', strokeWidth: 2 });
+    s.text(ox + 44, oy - 34, 'the goal', { size: 20, stroke: '#2f9e44' });
+    s.arrow([[ox + 330, oy - 190], [ox + 120, oy - 70]], { stroke: C.red, strokeWidth: 2.5, strokeStyle: 'dashed' });
+    s.text(ox + 180, oy - 84, 'the search pushes this way', { size: 18, stroke: C.red });
+    s.text(x + 820, y + 170, 'Every edit you could make is', { size: 21 });
+    s.text(x + 820, y + 200, 'one point on this plane.', { size: 21 });
+    s.text(x + 820, y + 260, 'There is no exchange rate', { size: 21, stroke: C.red });
+    s.text(x + 820, y + 290, 'between the two axes, so', { size: 21, stroke: C.red });
+    s.text(x + 820, y + 320, 'there is no single best edit:', { size: 21, stroke: C.red });
+    s.text(x + 820, y + 350, 'only a trade-off curve.', { size: 21, stroke: C.red });
+    s.text(x + 820, y + 420, '(sketch; the measured sweep', { size: 19, stroke: C.muted });
+    s.text(x + 820, y + 446, 'is the next figure)', { size: 19, stroke: C.muted });
   }
   return s;
 }

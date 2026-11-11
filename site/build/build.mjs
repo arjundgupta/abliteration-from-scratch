@@ -210,7 +210,9 @@ const toc = chapters.map((c) => {
 }).join('');
 
 // Figure numbers: one per distinct visual, in reading order.
-const figKey = (s) => (s.scene.startsWith('canvas:') ? `${s.scene}#${s.focus}` : s.scene);
+// Widgets whose states are different views (not steps of one animation) get one figure number per view.
+const MULTI_VIEW = new Set(['widget:sweep', 'widget:scores', 'widget:interp', 'widget:fronts', 'widget:strip', 'widget:tpe2d', 'widget:parity']);
+const figKey = (s) => (s.scene.startsWith('canvas:') ? `${s.scene}#${s.focus}` : MULTI_VIEW.has(s.scene) ? `${s.scene}#${s.state ?? ''}` : s.scene);
 const figNo = new Map();
 for (const s of steps) if (!figNo.has(figKey(s))) figNo.set(figKey(s), figNo.size + 1);
 // Per-step camera bounds, written next to each .excalidraw file.

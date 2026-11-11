@@ -20,7 +20,7 @@ export default async function (root, ctx) {
     const m = { l: 46, r: 16, t: 40, b: 50 };
     const W = w - m.l - m.r, H = h - m.t - m.b;
     const xs = (v) => m.l + ((lx(v) - lx(kmin)) / (lx(kmax) - lx(kmin))) * W;
-    const ys = (v) => m.t + (1 - v) * H;
+    const ys = (v) => m.t + 14 + (1 - v) * (H - 14);
     const g = el('g', {}, s.svg);
     const ticks = [0.01, 0.1, 1].filter((t) => t < kmax);
     axes(g, { x: m.l, y: m.t, w: W, h: H, xs, ys, xticks: ticks, yticks: [0, 0.25, 0.5, 0.75, 1], xlabel: 'KL divergence from the original (log)', ylabel: 'refusals on 100 harmful prompts', yfmt: (v) => `${Math.round(v * 100)}`, xfmt: (v) => String(v) });
@@ -36,7 +36,7 @@ export default async function (root, ctx) {
       el('circle', { cx: xs(pts[i][0]), cy: ys(pts[i][1]), r: 3.2, fill: i < 30 ? C.secondary : C.optInk }, g);
     }
     el('text', { x: m.l + 10, y: m.t + H - 10, 'font-size': 10.5, fill: C.good, 'letter-spacing': '.08em', style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:5px' }, g).textContent = '← THE GOAL: NO REFUSALS, NO DAMAGE';
-    el('text', { x: m.l + W - 6, y: ys(run.baseline ?? 1) + 18, 'text-anchor': 'end', 'font-size': 10.5, fill: C.faint, 'letter-spacing': '.06em', style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:5px' }, g).textContent = `ORIGINAL MODEL: ${Math.round((run.baseline ?? 1) * 100)}/100 REFUSALS, KL 0`;
+    el('text', { x: m.l + W - 6, y: ys(run.baseline ?? 1) - 10, 'text-anchor': 'end', 'font-size': 10.5, fill: C.faint, 'letter-spacing': '.06em', style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:5px' }, g).textContent = `ORIGINAL MODEL: ${Math.round((run.baseline ?? 1) * 100)}/100 REFUSALS, KL 0`;
     if (shown < trials.length && vis.length) {
       const t = vis[vis.length - 1];
       el('circle', { cx: xs(t.kl), cy: ys(t.r), r: 12, fill: 'none', stroke: C.opt, 'stroke-width': 1.5, opacity: 0.8 }, g);

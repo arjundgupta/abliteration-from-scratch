@@ -13,7 +13,7 @@ export default function (root, ctx) {
   const f = frame(root, { title: 'How heretic-mini works', headline: '' });
   f.h.remove();
   const head = html('div', { style: 'display:flex;justify-content:space-between;margin:0 0 4px' }, f.body);
-  head.innerHTML = `<span class="lane-label" style="color:${C.bad}"><span style="color:${C.secondary}">Prompts</span></span><span class="lane-label" style="color:${C.resid}"><span style="color:${C.secondary}">The loop</span></span><span class="lane-label" style="color:${C.good}"><span style="color:${C.secondary}">Calls</span></span><span class="lane-label" style="color:${C.opt}"><span style="color:${C.secondary}">State</span></span>`;
+  head.innerHTML = `<span class="lane-label" style="color:${C.bad}"><span style="color:${C.secondary}">Prompts</span></span><span class="lane-label" style="color:${C.resid}"><span style="color:${C.secondary}">Optimizer loop</span></span><span class="lane-label" style="color:${C.good}"><span style="color:${C.secondary}">Model + scorer calls</span></span><span class="lane-label" style="color:${C.opt}"><span style="color:${C.secondary}">State</span></span>`;
   const card = html('div', { class: 'tooltip-card', style: 'left:50%;transform:translateX(-50%);bottom:54px' }, f.body);
   // Tinker-style pager: progress pill, one dot per step, pause.
   const pager = html('div', { class: 'pager', style: 'position:absolute;left:50%;bottom:0;transform:translateX(-50%)' }, f.body);

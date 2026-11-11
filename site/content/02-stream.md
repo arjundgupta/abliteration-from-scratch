@@ -4,7 +4,7 @@
 
 ## Where the model keeps its state
 
-A decoder-only transformer keeps one vector per token, $x \in \mathbb{R}^{d}$ ($d = {{m.d}}$ for our model), and passes it up through the layers. Each block reads that vector, computes something, and **adds** the result back:
+A decoder-only transformer keeps one vector per token, $x \in \mathbb{R}^{d}$ with $d = {{m.d}}$ for our model, and passes it up through the layers. Each block reads that vector, computes something, and **adds** the result back:
 
 $$
 h = x_\ell + \operatorname{attn}(x_\ell), \qquad x_{\ell+1} = h + \operatorname{mlp}(h)

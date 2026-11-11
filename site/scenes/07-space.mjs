@@ -86,7 +86,7 @@ export default function (data) {
 
   // ---------------------------------------------------------------- 4. shaped for the optimizer
   {
-    const [x, y] = at(0, 1);
+    const [x, y] = at(3);
     s.panel('k4', x, y, PW, PH, { title: '4. Shaped for the optimizer', question: 'Odd choices with good reasons' });
     const items = [
       ['direction_index is always sampled,', 'even when scope = "per layer".', 'Multivariate TPE needs every trial to have every parameter.'],
@@ -116,8 +116,8 @@ export default function (data) {
 
   // ---------------------------------------------------------------- 5. why not a grid
   {
-    const [x, y] = at(1, 1);
-    s.panel('k5', x, y, PW, PH, { title: '5. Why not a grid?', question: `10 dimensions x ${m.trial_s} s per point` });
+    const [x, y] = at(4);
+    s.panel('k5', x, y, PW, 570, { title: '5. Why not a grid?', question: `10 dimensions x ${m.trial_s} s per point` });
     for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) s.ellipse(x + 100 + i * 40, y + 200 + j * 40, 12, 12, { fill: C.ink, strokeWidth: 1, roughness: 0.3 });
     s.text(x + 90, y + 450, '5 values per knob, 2 knobs:', { size: 21 });
     s.text(x + 90, y + 480, '25 trials. Fine.', { size: 21 });

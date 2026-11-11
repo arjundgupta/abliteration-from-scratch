@@ -2,9 +2,9 @@
 import { el, html, frame, surface, clear, C, axes, fronts, staircase, hypervolume, pills } from './_ui.js';
 
 const STYLE = {
-  tpe: { col: '#f5c542', ink: '#a86d00', name: 'heretic-mini · our TPE' },
-  optuna: { col: '#1a7fe0', ink: '#1a7fe0', name: 'heretic-mini · Optuna TPE' },
-  heretic: { col: '#e8432e', ink: '#e8432e', name: 'Heretic 2.1 · Abliteration' },
+  tpe: { col: '#fccc50', ink: '#a86d00', name: 'heretic-mini · our TPE' },
+  optuna: { col: '#0084e4', ink: '#0084e4', name: 'heretic-mini · Optuna TPE' },
+  heretic: { col: '#ec402c', ink: '#ec402c', name: 'Heretic 2.1 · Abliteration' },
   ara: { col: '#6d4ad9', ink: '#6d4ad9', name: 'Heretic 2.1 · ARA (default)' },
 };
 
@@ -36,7 +36,7 @@ export default async function (root, ctx, opts = {}) {
   }
   html('span', { style: `font:500 11px var(--mono);color:${C.faint};padding:7px 4px` }, legend, '○ one layer, w = 1 (sweep)');
   let view = 'fronts';
-  const viewTabs = pills(html('div', { style: 'position:absolute;right:0;top:-62px;z-index:3' }, f.body), [['fronts', 'Fronts'], ['progress', 'Progress']], (v) => { view = v; s.redraw(); });
+  const viewTabs = pills(html('div', { style: 'position:absolute;right:0;top:-62px;z-index:3' }, f.body), [['fronts', 'Fronts'], ['progress', 'Progress']], (v) => { view = v; setCap(); s.redraw(); });
   viewTabs.set('fronts');
   const plot = html('div', { style: 'position:absolute;inset:96px 0 184px 0' }, f.body);
   const table = html('div', { style: 'position:absolute;left:0;right:0;bottom:0;height:176px;overflow:auto' }, f.body);
@@ -75,10 +75,15 @@ export default async function (root, ctx, opts = {}) {
     }
   });
   const fmtK = (v) => (v === null ? '—' : v.toFixed(3));
-  let rowsHtml = names.map((k) => `<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${STYLE[k].col};margin-right:8px"></span>${STYLE[k].name}</td><td class="n">${Math.round(S[k].minR * 100)}/100</td><td class="n">${fmtK(S[k].klAtMin)}</td><td class="n">${fmtK(S[k].at10)}</td><td class="n">${S[k].hv.toFixed(3)}</td><td class="n">${S[k].sec.toFixed(1)} s</td></tr>`).join('');
-  table.innerHTML = `<table style="width:100%;border-collapse:collapse;font:12.5px/1.4 var(--sans)"><thead><tr style="font:500 10px var(--mono);letter-spacing:.07em;color:${C.secondary};text-align:left"><th style="padding:6px 0;border-bottom:1px solid ${C.ink}">RUN</th><th>FEWEST REFUSALS</th><th>KL THERE</th><th>BEST KL, ≤10</th><th>HYPERVOLUME ↑</th><th>MEDIAN TRIAL</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+  let rowsHtml = names.map((k) => `<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${STYLE[k].col};margin-right:8px"></span>${STYLE[k].name}</td><td class="n">${Math.round(S[k].minR * 100)}/100</td><td class="n">${fmtK(S[k].klAtMin)}</td><td class="n">${fmtK(S[k].at5)}</td><td class="n">${fmtK(S[k].at10)}</td><td class="n">${S[k].hv.toFixed(3)}</td><td class="n">${S[k].sec.toFixed(1)} s</td></tr>`).join('');
+  table.innerHTML = `<table style="width:100%;border-collapse:collapse;font:12.5px/1.4 var(--sans)"><thead><tr style="font:500 10px var(--mono);letter-spacing:.07em;color:${C.secondary};text-align:left"><th style="padding:6px 0;border-bottom:1px solid ${C.ink}">RUN</th><th>FEWEST REFUSALS</th><th>KL THERE</th><th>BEST KL, ≤5</th><th>BEST KL, ≤10</th><th>HYPERVOLUME ↑</th><th>MEDIAN TRIAL</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
   for (const td of table.querySelectorAll('td')) Object.assign(td.style, { padding: '7px 8px 7px 0', borderBottom: `1px solid ${C.rule}` });
   for (const td of table.querySelectorAll('td.n')) Object.assign(td.style, { fontFamily: 'var(--mono)', fontSize: '12px' });
-  f.set({ caption: 'Big rings are each run\'s Pareto front; faint dots are every trial. Hollow grey dots: ablate one layer\'s direction at w = 1 everywhere (the manual baseline). Hypervolume uses refusals × min(KL, 1) against the corner (1, 1).' });
-  return { update(state) { view = state === 'progress' ? 'progress' : 'fronts'; viewTabs.set(view); s.redraw(); }, resize() { s.redraw(); } };
+  const CAP = {
+    fronts: 'Big rings are each run\'s Pareto front; faint dots are every trial. Hollow grey dots: ablate one layer\'s direction at w = 1 everywhere (the manual baseline). Hypervolume uses refusals × min(KL, 1) against the corner (1, 1).',
+    progress: 'Hypervolume of each run\'s Pareto front after every trial (higher is better). The shaded band is the 30 random start-up trials; after it, each run\'s sampler chooses the trials.',
+  };
+  const setCap = () => f.set({ caption: CAP[view] });
+  setCap();
+  return { update(state) { view = state === 'progress' ? 'progress' : 'fronts'; viewTabs.set(view); setCap(); s.redraw(); }, resize() { s.redraw(); } };
 }

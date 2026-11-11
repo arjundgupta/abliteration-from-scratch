@@ -21,7 +21,7 @@ export default async function (root, ctx) {
     const tx = (v) => (log ? Math.log10(Math.max(v, lo)) : v);
     const sc = (v) => ((tx(v) - tx(lo)) / (tx(hi) - tx(lo))) * size;
     const xs = (v) => m.l + sc(v), ys = (v) => m.t + size - sc(v);
-    const ticks = log ? [0.01, 0.03, 0.1, 0.3, 1, 3].filter((t) => t >= lo && t <= hi) : [0, 0.25, 0.5, 0.75, 1].filter((t) => t >= lo - 1e-9 && t <= hi + 1e-9);
+    const ticks = log ? [0.01, 0.03, 0.1, 0.3, 1, 3].filter((t) => t >= lo && t <= hi) : Array.from({ length: 21 }, (_, i) => i * 0.05).filter((t) => t >= lo - 1e-9 && t <= hi + 1e-9);
     const fmt = (t) => (log ? String(t) : `${Math.round(t * 100)}`);
     axes(s.svg, { x: m.l, y: m.t, w: size, h: size, xs, ys, xticks: ticks, yticks: ticks, xfmt: fmt, yfmt: fmt, xlabel: `Heretic 2.1 ${log ? '(log)' : ''}`, ylabel: 'heretic-mini' });
     el('line', { x1: xs(lo), y1: ys(lo), x2: xs(hi), y2: ys(hi), stroke: C.ink, 'stroke-dasharray': '4 4', opacity: 0.5 }, s.svg);

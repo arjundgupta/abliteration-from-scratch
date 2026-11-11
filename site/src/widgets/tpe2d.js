@@ -52,7 +52,7 @@ export default async function (root, ctx) {
     const lmax = Math.max(...vals.map((v) => v[3]));
     for (const v of vals) {
       const k = (v[2] - lo) / (hi - lo + 1e-9), dens = Math.exp(v[3] - lmax) ** 0.5;
-      el('rect', { x: xs(v[0] / G), y: ys((v[1] + 1) / G), width: W / G + 0.6, height: H / G + 0.6, fill: `rgba(245,197,66,${(k ** 1.6) * dens * 0.95})` }, s.svg);
+      el('rect', { x: xs(v[0] / G), y: ys((v[1] + 1) / G), width: W / G + 0.6, height: H / G + 0.6, fill: `rgba(252,204,80,${(k ** 1.6) * dens * 0.95})` }, s.svg);
     }
     // TPE never scores the whole grid: it draws 128 candidates from l(x) and keeps the best ratio.
     const r = rng(7 + n);

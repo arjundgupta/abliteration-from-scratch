@@ -103,7 +103,7 @@ export default async function (root, ctx) {
   render();
   return {
     update(state) {
-      if (state === 'early') layer = 2;
+      if (state === 'early') layer = 1;
       else if (state === 'peak') layer = viz.separation.indexOf(Math.max(...viz.separation));
       else if (state === 'best') layer = viz.best_layer + 1;
       render();

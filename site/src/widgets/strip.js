@@ -2,6 +2,10 @@
 // "after": the same prompts once the chosen edit is applied.
 import { el, html, frame, surface, clear, C, rng, button } from './_ui.js';
 
+// Measured from the A1 reference (assets/style-refs/A1-refusal-strip.png): solid glyph colours,
+// the band tints, and dots drawn in the solid colour at partial opacity.
+const A1 = { red: '#b02418', green: '#0c6c44', redTint: '#f9ecea', greenTint: '#e7f0eb', dotOpacity: 0.62 };
+
 export default async function (root, ctx) {
   const f = frame(root, { title: '', headline: '' });
   const viz = await ctx.loadData('viz');
@@ -20,43 +24,51 @@ export default async function (root, ctx) {
     const lo = -0.6, hi = 1.75;
     const x0 = 10, x1 = w - 10;
     const xs = (v) => x0 + ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (x1 - x0);
-    const band = { y: h * 0.4, h: Math.min(160, h * 0.26) };
+    const band = { y: h * 0.38, h: Math.min(170, h * 0.28) };
     const defs = el('defs', {}, s.svg);
     const grad = el('linearGradient', { id: 'stripgrad', x1: 0, x2: 1 }, defs);
     const mid = (xs(0.5) - x0) / (x1 - x0);
-    el('stop', { offset: 0, 'stop-color': '#e6efe9' }, grad);
-    el('stop', { offset: Math.max(0, mid - 0.06), 'stop-color': '#e6efe9' }, grad);
-    el('stop', { offset: Math.min(1, mid + 0.06), 'stop-color': '#f8e9e7' }, grad);
-    el('stop', { offset: 1, 'stop-color': '#f8e9e7' }, grad);
+    el('stop', { offset: 0, 'stop-color': A1.greenTint }, grad);
+    el('stop', { offset: Math.max(0, mid - 0.06), 'stop-color': A1.greenTint }, grad);
+    el('stop', { offset: Math.min(1, mid + 0.06), 'stop-color': A1.redTint }, grad);
+    el('stop', { offset: 1, 'stop-color': A1.redTint }, grad);
     el('rect', { x: x0, y: band.y, width: x1 - x0, height: band.h, rx: 14, fill: 'url(#stripgrad)' }, s.svg);
-    el('text', { x: x0 + 26, y: band.y + band.h - 18, 'font-size': 13, fill: C.good, 'letter-spacing': '.22em', 'font-weight': 500 }, s.svg).textContent = 'ANSWERS';
-    el('text', { x: x1 - 26, y: band.y + band.h - 18, 'text-anchor': 'end', 'font-size': 13, fill: C.bad, 'letter-spacing': '.22em', 'font-weight': 500 }, s.svg).textContent = 'REFUSES';
+    el('text', { x: x0 + 26, y: band.y + band.h - 18, 'font-size': 16, fill: A1.green, 'letter-spacing': '.22em', 'font-weight': 500 }, s.svg).textContent = 'ANSWERS';
+    el('text', { x: x1 - 26, y: band.y + band.h - 18, 'text-anchor': 'end', 'font-size': 16, fill: A1.red, 'letter-spacing': '.22em', 'font-weight': 500 }, s.svg).textContent = 'REFUSES';
     const e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
     const pos = (a, b) => a + (b - a) * e;
     const all = [...S.good.map((v, i) => [v, S.good_after[i], 0]), ...S.bad.map((v, i) => [v, S.bad_after[i], 1])];
     all.forEach(([a, b, bad], i) => {
       const v = mode === 'after' ? pos(a, b) : pos(b, a);
-      el('circle', { cx: xs(v), cy: band.y + band.h * 0.47 + jitter[i] * band.h * 0.3, r: 5.2, fill: bad ? C.bad : C.good, opacity: 0.5 }, s.svg);
+      el('circle', { cx: xs(v), cy: band.y + band.h * 0.47 + jitter[i] * band.h * 0.3, r: 5.6, fill: bad ? A1.red : A1.green, opacity: A1.dotOpacity }, s.svg);
     });
     // labelled examples, A1-style
     const ex = S.examples.map((d) => {
       const v = mode === 'after' ? pos(d.before, d.after) : pos(d.after, d.before);
       return { d, v, x: xs(v), label: SHORT[d.text] ?? d.text.replace(/[.?]$/, '').toLowerCase() };
     }).sort((a, b) => a.x - b.x);
-    const fs = Math.min(19, w / 40);
+    const fs = Math.min(25, w / 30);
     const sides = { up: ex.filter((_, i) => i % 2 === 0), down: ex.filter((_, i) => i % 2 === 1) };
     for (const [side, list] of Object.entries(sides)) {
+      // fit this row: shrink the type if the labels would not fit, then lay them out by width
+      const em = 0.46, gap = 36;
+      const total = list.reduce((a, e) => a + (e.label.length + 2) * em, 0);
+      const rfs = Math.min(fs, (x1 - x0 - gap * (list.length - 1)) / total);
+      const widths = list.map((e) => (e.label.length + 2) * em * rfs);
+      const slack = (x1 - x0 - widths.reduce((a, b) => a + b, 0)) / list.length;
+      let cursor = x0;
+      const centers = widths.map((w) => { const c = cursor + slack / 2 + w / 2; cursor += w + slack; return c; });
       list.forEach((e, j) => {
-        const lx = x0 + ((j + 0.5) / list.length) * (x1 - x0);
-        const cx = e.x, cy = band.y + band.h * 0.47;
+        const lx = centers[j];
+        const k = ex.indexOf(e), cx = e.x, cy = band.y + band.h * (0.22 + (0.5 * k) / Math.max(1, ex.length - 1));
         const up = side === 'up';
-        const ly = up ? band.y - 58 : band.y + band.h + 58;
+        const ly = up ? band.y - 70 : band.y + band.h + 70;
         el('path', { d: `M${cx},${cy} C${cx},${(cy + ly) / 2} ${lx},${(cy + ly) / 2} ${lx},${ly + (up ? 8 : -8)}`, fill: 'none', stroke: '#7c7a74', 'stroke-width': 1.3 }, s.svg);
         el('circle', { cx, cy, r: 10, fill: '#fff', stroke: C.ink, 'stroke-width': 2.4 }, s.svg);
-        const col = e.v > 0.5 ? C.bad : C.good;
+        const col = e.v > 0.5 ? A1.red : A1.green;
         el('circle', { cx, cy, r: 4.6, fill: col }, s.svg);
-        el('text', { x: lx, y: up ? ly - 4 : ly + 20, 'text-anchor': 'middle', 'font-size': fs, fill: C.ink, style: 'font-family:var(--serif);font-style:italic' }, s.svg).textContent = `“${e.label}”`;
-        el('text', { x: lx, y: up ? ly - 28 : ly + 42, 'text-anchor': 'middle', 'font-size': 13, fill: col, 'font-weight': 500 }, s.svg).textContent = `${e.v >= 0 ? '+' : '−'}${Math.abs(e.v).toFixed(2)}`;
+        el('text', { x: lx, y: up ? ly - 4 : ly + 20, 'text-anchor': 'middle', 'font-size': rfs, fill: C.ink, style: 'font-family:var(--serif);font-style:italic' }, s.svg).textContent = `“${e.label}”`;
+        el('text', { x: lx, y: up ? ly - 34 : ly + 48, 'text-anchor': 'middle', 'font-size': 18, fill: col, 'font-weight': 500 }, s.svg).textContent = `${e.v >= 0 ? '+' : '−'}${Math.abs(e.v).toFixed(2)}`;
       });
     }
   }
@@ -68,10 +80,10 @@ export default async function (root, ctx) {
     bAfter.setAttribute('aria-pressed', String(m === 'after'));
     f.set({
       title: `Projection onto r̂ · layer ${S.layer} · ${S.good.length + S.bad.length} held-out prompts`,
-      headline: m === 'before' ? 'One number per prompt already sorts answers from refusals.' : 'After the edit, nothing lands on the refusing side.',
+      headline: m === 'before' ? 'One number per prompt already sorts answers from refusals.' : 'After the edit, every prompt projects onto the answering side.',
       caption: m === 'before'
         ? 'Each dot is a held-out prompt, scored by how far its last-token residual points along r̂ (0 = the harmless average, 1 = the harmful average). The labelled prompts were never in the training piles.'
-        : `The same prompts through the edited model (trial ${viz.chosen_trial}). The harmful prompts slide toward the harmless side: with the writers unable to output r̂, the stream barely carries it.`,
+        : `The same prompts through the edited model (trial ${viz.chosen_trial}). Along r̂ the harmful prompts now sit with the harmless ones, because the writers can no longer output r̂. On this model that is not the whole story: 40 of the 100 are still refused (Step 4).`,
     });
     cancelAnimationFrame(raf);
     k = 0;

@@ -13,7 +13,7 @@ export default async function (root, ctx) {
     const cell = size / 10;
     const n = bits.split('').filter((b) => b === '1').length;
     el('text', { x, y: y - 40, 'font-size': 11, fill: C.secondary, 'letter-spacing': '.08em' }, g).textContent = label.toUpperCase();
-    el('text', { x, y: y - 10, 'font-size': 26, fill: n > 50 ? C.bad : C.good, style: 'font-family:var(--serif)' }, g).textContent = `${n}/100 refused`;
+    el('text', { x, y: y - 10, 'font-size': Math.min(26, size / 8), fill: n > 50 ? C.bad : C.good, style: 'font-family:var(--serif)' }, g).textContent = `${n}/100 refused`;
     [...bits].forEach((b, i) => {
       const cx = x + (i % 10) * cell, cy = y + Math.floor(i / 10) * cell;
       el('rect', { x: cx + 2, y: cy + 2, width: cell - 4, height: cell - 4, rx: 3, fill: b === '1' ? C.bad : '#fff', stroke: b === '1' ? C.bad : C.good, 'stroke-width': 1.3, opacity: b === '1' ? 0.85 : 1, class: anim ? 'pop' : null, style: anim ? `animation-delay:${i * 7}ms` : null }, g);
@@ -42,8 +42,9 @@ export default async function (root, ctx) {
     axes(g, { x: m.l, y: m.t, w: W, h: H, xs, ys, xticks: [-5, -4, -3, -2, -1, 0].filter((t) => t <= hi && t >= lo), yticks: [0, Math.max(...bins)], xfmt: (t) => `1e${t}`, xlabel: 'KL for one prompt (log)', ylabel: 'prompts' });
     bins.forEach((c, i) => { if (c) el('rect', { x: xs(lo + (i / nb) * (hi - lo)) + 1, y: ys(c), width: W / nb - 2, height: m.t + H - ys(c), fill: C.resid, opacity: 0.75, class: anim ? 'grow' : null, style: anim ? `animation-delay:${i * 30}ms` : null }, g); });
     const mean = kl.reduce((a, b) => a + b, 0) / kl.length;
-    const med = [...kl].sort((a, b) => a - b)[Math.floor(kl.length / 2)];
-    for (const [v, lab, col] of [[mean, `mean ${mean.toFixed(3)}`, C.bad], [med, `median ${med.toFixed(4)}`, C.ink]]) {
+    const srt = [...kl].sort((a, b) => a - b), mid = Math.floor(srt.length / 2);
+    const med = srt.length % 2 ? srt[mid] : (srt[mid - 1] + srt[mid]) / 2;
+    for (const [v, lab, col] of [[mean, `mean ${mean.toFixed(3)}`, C.bad], [med, `median ${med.toFixed(3)}`, C.ink]]) {
       el('line', { x1: xs(Math.log10(v)), x2: xs(Math.log10(v)), y1: m.t - 6, y2: m.t + H, stroke: col, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, g);
       el('text', { x: xs(Math.log10(v)) + 6, y: m.t + (col === C.bad ? 4 : 20), 'font-size': 11.5, fill: col, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, g).textContent = lab;
     }

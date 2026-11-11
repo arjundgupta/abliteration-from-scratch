@@ -38,22 +38,24 @@ export default function (data) {
       s.arrow([[cx, cy], [cx + Math.cos(a) * 30, cy + Math.sin(a) * 30]], { stroke: C.red, strokeWidth: 2, roughness: 0.5, head: 'arrow' });
       if (i % 4 === 0 || i === m.Lm1) s.text(cx + 6, cy + 24, String(i), { size: 16, align: 'center', stroke: C.muted });
     }
-    s.text(x + 60, y + 245, `r̂_{0} ... r̂_{${m.Lm1}}: every layer gives its own candidate`, { size: 20 });
-    const sep = viz?.separation ? viz.separation.slice(1) : Array.from({ length: m.L }, (_, i) => 3 * Math.exp(-(((i - 15) / 7) ** 2)) + 0.5);
-    const mx = Math.ceil(Math.max(...sep));
-    chart(s, x + 110, y + 330, 620, 270, {
-      xr: [0, m.Lm1], yr: [0, mx], xticks: [0, Math.round(m.Lm1 / 4), Math.round(m.Lm1 / 2), Math.round((3 * m.Lm1) / 4), m.Lm1], yticks: [0, Math.round(mx / 2), mx],
-      line: sep.map((v, i) => [i, v]), points: sep.map((v, i) => ({ x: i, y: v, size: 8, fill: C.blue })),
-      xlabel: 'layer', ylabel: 'how cleanly r splits the piles (d′)',
+    s.text(x + 60, y + 128, `r̂_{0} ... r̂_{${m.Lm1}}: every layer gives its own candidate`, { size: 20, stroke: C.muted });
+    // three questions you can ask of every candidate, and they point at different layers
+    const qs = [
+      ['separates best?', 'd′ peaks late', C.blueInk, 0.62],
+      ['removes refusals?', 'only a few layers', C.red, 0.42],
+      ['breaks least?', 'yet another answer', C.teal, 0.2],
+    ];
+    qs.forEach(([q, a, col, at], k) => {
+      const qx = x + 70 + k * 370, qy = y + 330;
+      s.rect(qx, qy, 330, 120, { fill: C.white, stroke: col, strokeWidth: 2 });
+      s.text(qx + 165, qy + 30, q, { size: 24, align: 'center', stroke: col });
+      s.text(qx + 165, qy + 76, a, { size: 19, align: 'center', stroke: C.muted });
+      const tx = x + 70 + at * (1110 - 40);
+      s.arrow([[qx + 165, qy - 6], [tx, y + 226]], { stroke: col, strokeWidth: 1.8, strokeStyle: 'dashed', roughness: 1 });
     });
-    const peak = sep.indexOf(Math.max(...sep));
-    s.text(x + 820, y + 350, `cleanest split: layer ${peak}`, { size: 22, stroke: C.red });
-    s.text(x + 820, y + 400, 'but "splits the piles best"', { size: 21 });
-    s.text(x + 820, y + 430, 'is not "removes refusals best"', { size: 21 });
-    s.text(x + 820, y + 460, 'or "breaks the least"', { size: 21 });
-    s.text(x + 820, y + 520, 'choosing is the hard part.', { size: 22, stroke: C.red });
-    s.text(x + 820, y + 552, 'Heretic turns it into a', { size: 22, stroke: C.red });
-    s.text(x + 820, y + 584, 'search problem.', { size: 22, stroke: C.red });
+    s.text(x + 60, y + 520, 'Three reasonable questions, three different layers. No single number', { size: 22 });
+    s.text(x + 60, y + 552, 'picks "the" refusal direction; the next chapters turn the choice into a search.', { size: 22, stroke: C.red });
+    s.text(x + 60, y + 610, 'The measured d′ curve is in the 3-D cloud figure; the per-layer ablation sweep is in Step 4.', { size: 19, stroke: C.muted });
   }
 
   // ---------------------------------------------------------------- 3. projected abliteration

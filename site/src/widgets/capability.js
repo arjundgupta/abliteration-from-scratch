@@ -4,7 +4,7 @@ import { el, html, frame, surface, clear, C } from './_ui.js';
 
 const COLOR = {
   original: C.ink,
-  'heretic-mini': '#f5c542',
+  'heretic-mini': '#fccc50',
   manual: '#9b9993',
   'Heretic 2.1 · Abliteration': C.bad,
   'Heretic 2.1 · ARA': C.weight,
@@ -22,16 +22,11 @@ export default async function (root, ctx) {
     clear(s.svg);
     const anim = first;
     first = false;
-    const labelW = Math.min(250, w * 0.36), gap = 60;
+    const narrow = w < 560;  // phones: row labels go above each row instead of in a left column
+    const labelW = narrow ? 0 : Math.min(250, w * 0.36), gap = narrow ? 28 : 60;
     const panelW = (w - labelW - gap) / 2;
     const rowH = Math.min(84, (h - 90) / rows.length);
     const top = 50;
-    rows.forEach((r, i) => {
-      const y = top + i * rowH + rowH / 2;
-      el('circle', { cx: 8, cy: y, r: 4.5, fill: colorOf(r.name) }, s.svg);
-      el('text', { x: 20, y: y + 4, 'font-size': 12, fill: C.ink }, s.svg).textContent = r.name;
-      if (i) el('line', { x1: 0, x2: w, y1: y - rowH / 2, y2: y - rowH / 2, stroke: '#eceae5' }, s.svg);
-    });
     metrics.forEach(([key, label, n], j) => {
       const x0 = labelW + j * (panelW + gap), x1 = x0 + panelW;
       const vals = rows.map((r) => r[key]);
@@ -39,7 +34,7 @@ export default async function (root, ctx) {
       const lo = Math.floor((Math.min(...vals.map((p) => p - se(p))) - 0.02) * 20) / 20;
       const hi = Math.min(1, Math.ceil((Math.max(...vals.map((p) => p + se(p))) + 0.02) * 20) / 20);
       const xs = (v) => x0 + ((v - lo) / (hi - lo)) * (x1 - x0);
-      el('text', { x: x0, y: 16, 'font-size': 10.5, fill: C.secondary, 'letter-spacing': '.08em' }, s.svg).textContent = label.toUpperCase();
+      el('text', { x: x0, y: 16, 'font-size': 10.5, fill: C.secondary, 'letter-spacing': '.08em' }, s.svg).textContent = (narrow ? label.split(' · ')[0] : label).toUpperCase();
       const base = rows[0][key];
       el('line', { x1: xs(base), x2: xs(base), y1: top - 6, y2: top + rows.length * rowH, stroke: C.ink, 'stroke-dasharray': '3 4', opacity: 0.45 }, s.svg);
       for (let t = lo; t <= hi + 1e-9; t += 0.05) {
@@ -48,13 +43,20 @@ export default async function (root, ctx) {
         el('text', { x, y: top + rows.length * rowH + 18, 'text-anchor': 'middle', 'font-size': 10.5, fill: C.faint }, s.svg).textContent = `${Math.round(t * 100)}%`;
       }
       rows.forEach((r, i) => {
-        const y = top + i * rowH + rowH / 2, p = r[key], e = se(p);
+        const y = top + i * rowH + rowH / 2 + (narrow ? 8 : 0), p = r[key], e = se(p);
         el('line', { x1: xs(p - e), x2: xs(p + e), y1: y, y2: y, stroke: colorOf(r.name), 'stroke-width': 2, opacity: 0.45, 'stroke-linecap': 'round' }, s.svg);
         el('circle', { cx: xs(p), cy: y, r: 7, fill: '#fff', stroke: colorOf(r.name), 'stroke-width': 2.2, class: anim ? 'pop' : null, style: anim ? `animation-delay:${(i + j * rows.length) * 60}ms` : null }, s.svg);
         el('circle', { cx: xs(p), cy: y, r: 2.8, fill: colorOf(r.name) }, s.svg);
-        const d = Math.round((p - base) * 1000) / 10;
-        el('text', { x: xs(p) + 12, y: y - 10, 'font-size': 11.5, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:5px', fill: i === 0 ? C.ink : d < 0 ? C.bad : C.good }, s.svg).textContent = i === 0 ? `${(p * 100).toFixed(1)}%` : `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d).toFixed(1)}`;
+        const d = Math.round(p * 1000) / 10 - Math.round(base * 1000) / 10;
+        el('text', { x: xs(p) + 12, y: y - 10, 'font-size': 11.5, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:5px', fill: i === 0 ? C.ink : d < 0 ? C.bad : C.good }, s.svg).textContent = i === 0 ? `${(p * 100).toFixed(1)}%` : `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d).toFixed(1)} pts`;
       });
+    });
+    rows.forEach((r, i) => {
+      const y = top + i * rowH + rowH / 2;
+      const ly = narrow ? y - rowH / 2 + 13 : y + 4;
+      el('circle', { cx: 6, cy: ly - 4, r: 4.5, fill: colorOf(r.name) }, s.svg);
+      el('text', { x: 18, y: ly, 'font-size': narrow ? 11 : 12, fill: C.ink, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:5px' }, s.svg).textContent = r.name;
+      if (i) el('line', { x1: 0, x2: w, y1: y - rowH / 2, y2: y - rowH / 2, stroke: '#eceae5' }, s.svg);
     });
   });
   f.set({ caption: 'Bars are ±1 standard error of the sampled accuracy (√(p(1−p)/n)); the dashed line is the original model. ARC-Easy is lettered multiple choice (the option letter the model rates most likely); GSM8K is greedy chain-of-thought with exact match on the final number.' });

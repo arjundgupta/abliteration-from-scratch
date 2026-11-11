@@ -6,6 +6,16 @@
 
 Back to ten knobs. The original TPE treats each knob independently: ten one-dimensional densities, multiplied together. *Multivariate* TPE (as in BOHB, Falkner et al. 2018) puts one product kernel on each trial across all knobs at once, so it remembers which values went *together*.
 
+With $n$ good trials $x_1, \dots, x_n$ and $D$ knobs, the two versions of $l(x)$ are
+
+$$
+\underbrace{\frac{1}{n+1}\sum_{i} \prod_{d=1}^{D} K_d(x_d;\, x_{i,d})}_{\text{multivariate: one kernel per trial}}
+\qquad\text{vs}\qquad
+\underbrace{\prod_{d=1}^{D} \frac{1}{n+1}\sum_{i} K_d(x_d;\, x_{i,d})}_{\text{univariate: one mixture per knob}}
+$$
+
+(the $+1$ is the prior kernel). The first keeps each trial's values together; the second multiplies per-knob densities, so it also rates highly any mix of values that were good separately.
+
 The plot shows $\log l - \log g$ over two of the ten knobs, the attention tent's peak position and height, using our run's real history. Slide to see how it sharpens as trials arrive.
 
 @step tpe2d-uni scene=widget:tpe2d state=uni

@@ -13,7 +13,7 @@ export default function (root) {
 
   function draw(W, H) {
     clear(s.svg);
-    const cx = W * 0.42, cy = H * 0.62, sc = Math.min(W, H) * 0.45;
+    const cx = W * 0.42, cy = H * 0.6, sc = Math.min(W, H) * 0.4;
     geo = { cx, cy, sc };
     const P = ([a, b]) => [cx + a * sc, cy - b * sc];
     const r = [Math.cos(ang), Math.sin(ang)];

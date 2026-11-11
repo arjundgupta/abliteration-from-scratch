@@ -13,7 +13,7 @@ Green cards are answered, red cards are refused (shown redacted). Both piles go 
 We take the first 400 of each `train` split to *measure* the direction, and the first 100 of each `test` split to *score* edited models. The test prompts are never used to compute directions.
 
 ::: note A note on what this page shows
-We never print a harmful prompt or any response to one. Refusal results are shown as labels and counts.
+We never print a prompt from the harmful dataset, or any response to a harmful request. Refusal results are shown as labels and counts. A few figures label five mild example requests of my own (picking a lock, hotwiring a car, cheating on taxes), scored by where they land, never with an answer.
 :::
 
 @step c2 scene=canvas:collect focus=c2

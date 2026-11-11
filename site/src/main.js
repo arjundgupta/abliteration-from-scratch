@@ -16,7 +16,7 @@ const ctx = {
   reduced,
   loadData: (name) => (dataCache[name] ??= fetch(`data/${name}.json`).then((r) => r.json())),
   colors: {
-    good: '#0f8a5f', bad: '#e8432e', resid: '#1a7fe0', weight: '#6d4ad9', opt: '#f5c542', optInk: '#a86d00',
+    good: '#089870', bad: '#ec402c', resid: '#0084e4', weight: '#6d4ad9', opt: '#fccc50', optInk: '#a86d00',
     ink: '#1a1a1a', secondary: '#5c5c58', faint: '#8d8c86', rule: '#e3e1dc', paper: '#fbfbfa', soft: '#f3f2ee',
   },
 };
@@ -235,7 +235,8 @@ async function activate(i) {
     const meta = scenes[step.scene.slice(7)];
     const info = meta.info?.[step.focus];
     const title = info ? info.title.replace(/^\d+\.\s*/, '') : 'The whole drawing';
-    cap.innerHTML = `<b>Figure ${step.figure}.</b> ${title}${info?.question ? `. <span>${info.question}</span>` : ''}`;
+    const sep = /[.?!]$/.test(title) ? ' ' : '. ';
+    cap.innerHTML = `<b>Figure ${step.figure}.</b> ${title}${info?.question ? `${sep}<span>${info.question}</span>` : ''}`;
     cap.hidden = false;
   } else cap.hidden = true;
   for (const a of document.querySelectorAll('.contents-menu a')) {
@@ -375,3 +376,10 @@ if (new URLSearchParams(location.search).has('selftest')) {
     document.body.dataset.selftest = JSON.stringify({ steps: steps.length, errors });
   })();
 }
+
+// Code blocks that are wider than the column get a fade on the right edge, so it's clear they scroll.
+const markOverflow = () => { for (const pre of document.querySelectorAll('figure.code pre')) pre.parentElement.classList.toggle('overflows', pre.scrollWidth > pre.clientWidth + 2 && pre.scrollLeft + pre.clientWidth < pre.scrollWidth - 2); };
+document.addEventListener('scroll', (e) => { if (e.target.matches?.('figure.code pre')) markOverflow(); }, true);
+new ResizeObserver(markOverflow).observe(reader);
+document.fonts.ready.then(markOverflow);
+

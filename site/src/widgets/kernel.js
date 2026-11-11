@@ -22,6 +22,9 @@ export default async function (root, ctx) {
     'attn.o_proj': { max_weight: 1.2, max_weight_position: 19, min_weight: 0.4, min_weight_distance: 8 },
     'mlp.down_proj': { max_weight: 0.5, max_weight_position: 22, min_weight: 0.2, min_weight_distance: 5 },
   };
+  // start inside Heretic's ranges: peak in [0.6L, L], half-width in [1, 0.6L]
+  K['attn.o_proj'] = { max_weight: 1.2, max_weight_position: Math.round(0.72 * L), min_weight: 0.4, min_weight_distance: Math.round(0.35 * L) };
+  K['mlp.down_proj'] = { max_weight: 0.5, max_weight_position: Math.round(0.85 * L), min_weight: 0.2, min_weight_distance: Math.round(0.2 * L) };
   const plot = html('div', { style: 'position:absolute;inset:92px 0 190px 0' }, f.body);
   const presets = html('div', { class: 'w-row', style: 'position:absolute;left:0;right:0;top:-6px' }, f.body);
   html('span', { style: `font:500 11px var(--mono);color:${C.faint};letter-spacing:.06em` }, presets, 'LOAD A PARETO TRIAL:');

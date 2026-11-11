@@ -69,13 +69,18 @@ KL per prompt for the same edit, on a log axis. The median prompt moves by 0.045
 
 ## Two numbers, pulling apart
 
-Now score the obvious edits: take one layer's direction and ablate it at $w = 1$ in every block, for each of the {{m.L}} layers. Each dot is one such edit (note the log scale on KL).
+Every possible edit is a point on a plane: refusals up the side, damage (KL) along the bottom. Small edits sit top-left, harmless but still refusing; big edits slide down and to the right, answering but damaged. The goal is the bottom-left corner, and there is no exchange rate between the two axes that would let us call one point "best".
 
 ::: drawing
-Each dot is one of the {{m.L}} single-layer edits from our sweep. Red dots have 20 or fewer refusals.
+A sketch of where edits tend to land. The blue band runs from small edits (top left) to big ones (bottom right); the dashed red arrow is the direction every search is trying to move in.
 :::
+
+@step sweep-scatter scene=widget:sweep state=scatter
+
+## The obvious edits, measured
+
+Now the real thing: take one layer's direction and ablate it at $w = 1$ in every block, for each of the {{m.L}} layers, and score each edit. Each dot is one such edit (note the log scale on KL).
 
 Only three layers' directions do much: 15 (11/100 refusals, KL 0.49), 16 (12/100, KL 0.62) and 19 (30/100, KL 0.17). Their neighbours barely dent refusals. The directions from blocks 20 to 28 are the worst of both worlds: KL above 1, which means badly damaged answers, while the model still refuses nearly everything. Nothing comes near the bottom-left corner.
 
 Neighbouring layers can land far apart, and nothing in the direction itself tells you which one is which: you have to try them. That is the problem the rest of this page automates.
-

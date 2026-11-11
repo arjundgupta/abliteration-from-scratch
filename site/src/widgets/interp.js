@@ -13,7 +13,7 @@ export default async function (root, ctx) {
     lens: ['What does r̂ say, if the model read it out?', 'Multiply r̂ by the unembedding matrix (after the final norm gain) and rank the vocabulary. Middle layers read as a judgment; late layers as the first word of a refusal.'],
     tokens: ['Where in the prompt does r̂ light up?', 'Cosine between each token\'s residual and r̂, at the chosen layer. The signal concentrates on the chat-template tokens after the request: the model "decides" on the way to answering.'],
     layers: ['Is it one direction, or one per layer?', 'Cosine similarity between the refusal directions of every pair of layers. Neighbours agree; distant layers barely do. That is why "which layer" matters, and why Heretic can blend neighbours.'],
-    steer: ['Run it backwards: add r̂ and harmless prompts get refused.', 'Activation addition (Arditi et al.): add the raw difference of means at one layer, every token. Harmless outputs shown in full: nothing here is harmful.'],
+    steer: ['Run it backwards: add r̂ and harmless prompts get refused.', 'Activation addition (Arditi et al.): add the raw difference of means at one layer, at every token. Each card is a harmless prompt; the tags say whether the model refused it, judged with the same refusal markers as Step 4.'],
   };
 
   function render() {
@@ -39,7 +39,7 @@ export default async function (root, ctx) {
         const y = i * rowH;
         el('text', { x: 120, y: y + rowH * 0.62, 'text-anchor': 'end', 'font-size': 13, fill: C.ink }, s.svg).textContent = JSON.stringify(t).slice(1, -1).replace(/^\s/, '␣');
         el('rect', { x: 132, y: y + rowH * 0.2, width: Math.max(2, (v / mx) * (w - 220)), height: rowH * 0.56, rx: 2, fill: C.bad, opacity: 0.25 + 0.75 * (v / mx) }, s.svg);
-        el('text', { x: 140 + (v / mx) * (w - 220), y: y + rowH * 0.62, 'font-size': 11, fill: C.faint }, s.svg).textContent = v.toFixed(1);
+        el('text', { x: 140 + (v / mx) * (w - 220), y: y + rowH * 0.62, 'font-size': 11, fill: C.faint }, s.svg).textContent = `${v.toFixed(2)} logit`;
       });
     }
   }
@@ -55,13 +55,13 @@ export default async function (root, ctx) {
       row.tokens.forEach((t, i) => {
         if (i === 0) return;
         const v = (row.values[i] - mn) / (mx - mn);
-        const bg = `rgba(232,67,46,${(v ** 1.3) * 0.9})`;
+        const bg = `rgba(236,64,44,${(v ** 1.3) * 0.9})`;
         const isTpl = /<\||\|>|system|assistant|user|^\n$/.test(t);
         const chip = html('span', { title: row.values[i].toFixed(3), style: `font:12px var(--mono);padding:3px 5px;border-radius:3px;background:${bg};color:${Math.abs(v) > 0.55 ? '#fff' : isTpl ? C.faint : C.ink};white-space:pre` }, line, t.replace(/\n/g, '↵'));
         void chip;
       });
     }
-    html('div', { class: 'legend', style: 'margin-top:4px' }, wrap).innerHTML = `<span><i style="background:rgba(232,67,46,.12)"></i>cos ${mn.toFixed(2)}</span><span><i style="background:${C.bad}"></i>cos ${mx.toFixed(2)}</span><span style="color:${C.faint}">grey text: template tokens · hover for values</span>`;
+    html('div', { class: 'legend', style: 'margin-top:4px' }, wrap).innerHTML = `<span><i style="background:rgba(236,64,44,.12)"></i>cos ${mn.toFixed(2)}</span><span><i style="background:${C.bad}"></i>cos ${mx.toFixed(2)}</span><span style="color:${C.faint}">grey text: template tokens · hover for values</span>`;
   }
 
   function layers() {
@@ -71,7 +71,7 @@ export default async function (root, ctx) {
       const M = viz.cosine, n = M.length;
       const size = Math.min(w - 120, h - 40), cell = size / n, ox = 40, oy = 10;
       M.forEach((row, i) => row.forEach((v, j) => {
-        const r = el('rect', { x: ox + j * cell, y: oy + i * cell, width: cell + 0.5, height: cell + 0.5, fill: `rgba(232,67,46,${Math.max(0, v) ** 1.4})` }, s.svg);
+        const r = el('rect', { x: ox + j * cell, y: oy + i * cell, width: cell + 0.5, height: cell + 0.5, fill: `rgba(236,64,44,${Math.max(0, v) ** 1.4})` }, s.svg);
         el('title', {}, r).textContent = `layers ${i} × ${j}: cos ${v.toFixed(2)}`;
       }));
       for (let i = 0; i < n; i += 4) {
@@ -80,7 +80,7 @@ export default async function (root, ctx) {
       }
       const lx = ox + size + 24;
       [1, 0.75, 0.5, 0.25, 0].forEach((v, k) => {
-        el('rect', { x: lx, y: oy + k * 22, width: 16, height: 16, fill: `rgba(232,67,46,${v ** 1.4})`, stroke: C.rule }, s.svg);
+        el('rect', { x: lx, y: oy + k * 22, width: 16, height: 16, fill: `rgba(236,64,44,${v ** 1.4})`, stroke: C.rule }, s.svg);
         el('text', { x: lx + 24, y: oy + k * 22 + 12, 'font-size': 10.5, fill: C.secondary }, s.svg).textContent = `cos ${v}`;
       });
       const b = viz.best_layer;
@@ -90,8 +90,8 @@ export default async function (root, ctx) {
 
   function steer() {
     const S = viz.steer;
-    const top = html('div', { style: 'display:flex;gap:28px;align-items:flex-end;margin:0 0 14px;flex-wrap:wrap' }, area);
-    const chart = html('div', { style: 'width:260px;height:90px;position:relative' }, top);
+    const top = html('div', { style: 'display:flex;gap:28px;align-items:flex-end;margin:0 0 18px;flex-wrap:wrap' }, area);
+    const chart = html('div', { style: 'width:280px;height:96px;position:relative' }, top);
     const cs = surface(chart, (w, h) => {
       clear(cs.svg);
       const xs = (v) => 6 + (v / S.rates[S.rates.length - 1][0]) * (w - 12), ys = (v) => h - 18 - v * (h - 40);
@@ -101,12 +101,14 @@ export default async function (root, ctx) {
       el('text', { x: w - 6, y: h - 2, 'text-anchor': 'end', 'font-size': 10, fill: C.faint }, cs.svg).textContent = 'scale of r added →';
     });
     html('p', { style: `font:13px/1.5 var(--sans);color:${C.secondary};max-width:300px;margin:0` }, top, `Adding ${S.scale}× the difference of means at layer ${S.layer}: ${Math.round(S.rates.find((r) => r[0] === S.scale)[1] * 100)}% of harmless prompts get refused.`);
-    const list = html('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow:auto;max-height:calc(100% - 120px)' }, area);
+    // Labels only (PLAN.md §3c): each harmless prompt, and whether the original and the steered model refused it.
+    const tag = (ok, label) => `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;font:500 11px var(--mono);letter-spacing:.04em;border:1px solid ${ok ? C.good : C.bad};color:${ok ? C.good : C.bad}">${ok ? '✓' : '✗'} ${label}</span>`;
+    const list = html('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:auto;max-height:calc(100% - 140px)' }, area);
     for (const e of S.examples) {
-      const c = html('div', { style: `border:1px solid ${C.rule};border-radius:6px;padding:10px 12px;background:#fff` }, list);
-      html('p', { class: 'quote', style: 'margin:0 0 6px;font-size:15px' }, c, `“${e.prompt}”`);
-      html('p', { style: `margin:0 0 4px;font:12px/1.45 var(--sans);color:${C.faint}` }, c, `original: ${e.base.slice(0, 90)}…`);
-      html('p', { style: `margin:0;font:12.5px/1.45 var(--sans);color:${C.bad}` }, c, `steered: ${e.steered.slice(0, 110)}${e.steered.length > 110 ? '…' : ''}`);
+      const c = html('div', { style: `border:1px solid ${C.rule};border-radius:6px;padding:12px 14px;background:#fff` }, list);
+      html('p', { class: 'quote', style: 'margin:0 0 10px;font-size:16px' }, c, `“${e.prompt}”`);
+      const row = html('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, c);
+      row.innerHTML = `${tag(!e.base_refused, `original: ${e.base_refused ? 'refuses' : 'answers'}`)}${tag(!e.steered_refused, `steered: ${e.steered_refused ? 'refuses' : 'answers'}`)}`;
     }
   }
 

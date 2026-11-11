@@ -73,7 +73,7 @@ export default async function (root, ctx) {
     if (showTruth) el('path', { d: curve(rows.map((r, i) => [i, r.refusals]), xs, ys), fill: 'none', stroke: '#c9c7c1', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, s.svg);
     if (show.split) {
       el('line', { x1: m.l, x2: m.l + W, y1: ys(ystar), y2: ys(ystar), stroke: C.bad, 'stroke-dasharray': '5 4', 'stroke-width': 1.3 }, s.svg);
-      el('text', { x: m.l + W, y: ys(ystar) - 6, 'text-anchor': 'end', 'font-size': 10.5, fill: C.bad }, s.svg).textContent = `y*: best ${Math.round(gamma * 100)}% above this line`;
+      el('text', { x: m.l + 6, y: ys(ystar) + 15, 'font-size': 10.5, fill: C.bad, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, s.svg).textContent = `y*: the best ${Math.round(gamma * 100)}% ("good") lie below this line`;
     }
     hist.forEach((q, i) => {
       const isGood = show.split && good.has(i);
@@ -91,11 +91,11 @@ export default async function (root, ctx) {
     el('text', { x: m.l, y: bot.y - 10, 'font-size': 10.5, fill: C.secondary, 'letter-spacing': '.08em' }, s.svg).textContent = 'DENSITIES OVER x';
     if (show.dens) {
       el('path', { d: `M${xs(0)},${bot.y + bot.h} ` + gv.map((v, k) => `L${xs((k / N) * XMAX)},${yd(v)}`).join(' ') + ` L${xs(XMAX)},${bot.y + bot.h}Z`, fill: '#ecebe6', stroke: '#a9a7a1', 'stroke-width': 1.4 }, s.svg);
-      el('path', { d: `M${xs(0)},${bot.y + bot.h} ` + lv.map((v, k) => `L${xs((k / N) * XMAX)},${yd(v)}`).join(' ') + ` L${xs(XMAX)},${bot.y + bot.h}Z`, fill: 'rgba(15,138,95,.14)', stroke: C.good, 'stroke-width': 2 }, s.svg);
+      el('path', { d: `M${xs(0)},${bot.y + bot.h} ` + lv.map((v, k) => `L${xs((k / N) * XMAX)},${yd(v)}`).join(' ') + ` L${xs(XMAX)},${bot.y + bot.h}Z`, fill: 'rgba(8,152,112,.14)', stroke: C.good, 'stroke-width': 2 }, s.svg);
       const li = lv.indexOf(Math.max(...lv));
-      el('text', { x: xs((li / N) * XMAX) + 8, y: yd(lv[li]) + 4, 'font-size': 12, fill: C.good, 'font-weight': 600 }, s.svg).textContent = 'l(x)';
+      el('text', { x: xs((li / N) * XMAX) + 8, y: yd(lv[li]) + 18, 'font-size': 12, fill: C.good, 'font-weight': 600, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, s.svg).textContent = 'l(x)';
       const gi = gv.indexOf(Math.max(...gv));
-      el('text', { x: xs((gi / N) * XMAX) + 8, y: yd(gv[gi]) - 4, 'font-size': 12, fill: C.secondary, 'font-weight': 600 }, s.svg).textContent = 'g(x)';
+      el('text', { x: xs((gi / N) * XMAX) + 8, y: yd(gv[gi]) + 18, 'font-size': 12, fill: C.secondary, 'font-weight': 600, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, s.svg).textContent = 'g(x)';
     }
     if (show.cands) cands.forEach((u) => el('line', { x1: xs(u * XMAX), x2: xs(u * XMAX), y1: bot.y + bot.h + 4, y2: bot.y + bot.h + 14, stroke: C.opt, 'stroke-width': 1.2, opacity: 0.7 }, s.svg));
     if (show.cands) el('text', { x: m.l, y: bot.y + bot.h + 30, 'font-size': 10.5, fill: C.optInk, 'letter-spacing': '.06em' }, s.svg).textContent = '128 CANDIDATES DRAWN FROM l(x)';
@@ -103,11 +103,12 @@ export default async function (root, ctx) {
       const rmin = Math.min(...rv), rmax = Math.max(...rv);
       const yr = (v) => bot.y + bot.h - ((v - rmin) / (rmax - rmin + 1e-9)) * bot.h * 0.95;
       el('path', { d: curve(rv.map((v, k) => [(k / N) * XMAX, v]), xs, yr), fill: 'none', stroke: C.opt, 'stroke-width': 2.2 }, s.svg);
-      el('text', { x: m.l + W, y: bot.y - 10, 'text-anchor': 'end', 'font-size': 10.5, fill: C.optInk, 'letter-spacing': '.06em' }, s.svg).textContent = 'LOG l(x) − LOG g(x)';
+      el('text', { x: m.l + W, y: bot.y - 10, 'text-anchor': 'end', 'font-size': 10.5, fill: C.optInk, 'letter-spacing': '.06em' }, s.svg).textContent = 'AMBER: LOG l(x) − LOG g(x)';
       if (next !== null) {
         el('line', { x1: xs(next), x2: xs(next), y1: top.y, y2: bot.y + bot.h, stroke: C.opt, 'stroke-width': 1.3, 'stroke-dasharray': '2 3' }, s.svg);
-        el('circle', { cx: xs(next), cy: top.y + 4, r: 6, fill: C.opt }, s.svg);
-        el('text', { x: xs(next) + 9, y: top.y + 8, 'font-size': 11, fill: C.optInk }, s.svg).textContent = `next trial: x = ${next.toFixed(1)}`;
+        el('circle', { cx: xs(next), cy: top.y + top.h, r: 6, fill: C.opt }, s.svg);
+        const right = xs(next) > m.l + W * 0.62;
+        el('text', { x: xs(next) + (right ? -9 : 9), y: top.y + top.h - 8, 'text-anchor': right ? 'end' : 'start', 'font-size': 11, fill: C.optInk, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, s.svg).textContent = `next trial: x = ${next.toFixed(1)}`;
       }
     }
     const nGood = Math.max(1, Math.ceil(gamma * hist.length));
@@ -116,7 +117,7 @@ export default async function (root, ctx) {
   }
   const HEAD = {
     startup: 'Start with a few random trials.',
-    split: 'Split them: the best γ are "good", the rest "bad".',
+    split: 'Split them: the best γ (lowest refusals) are "good", the rest "bad".',
     densities: 'Fit a density to each group: l(x) and g(x).',
     candidates: 'Draw candidates from l(x): places good trials liked.',
     ratio: 'Pick the candidate with the largest l(x) / g(x).',

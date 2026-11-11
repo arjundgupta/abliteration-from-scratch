@@ -33,16 +33,17 @@ export default function (data) {
     const cx = x + 330, cy = y + 380;
     cloud(s, cx - 150, cy + 60, 30, 130, { fill: C.tealFill, stroke: C.teal, seed: 5 });
     cloud(s, cx + 150, cy - 70, 30, 130, { fill: C.roseFill, stroke: C.rose, seed: 9 });
-    s.text(cx - 260, cy + 150, 'old good outputs', { size: 20, stroke: C.teal });
+    s.text(x + 28, cy + 100, 'old good', { size: 19, stroke: C.teal });
+    s.text(x + 28, cy + 124, 'outputs', { size: 19, stroke: C.teal });
     s.text(cx + 80, cy - 170, 'old bad outputs', { size: 20, stroke: C.rose });
     s.arrow([[cx + 150, cy - 70], [cx - 110, cy + 40]], { stroke: C.red, strokeWidth: 4, roughness: 0.7 });
     s.ellipse(cx - 122, cy + 30, 22, 22, { fill: C.red, stroke: C.red, strokeWidth: 2, opacity: 40 });
     // a bad output travelling from where it was to among the good ones, and a little past
     s.ellipse(cx + 139, cy - 81, 22, 22, { fill: C.red, stroke: C.ink, strokeWidth: 2, anim: { type: 'move', dx: -300, dy: 125, dur: 3.2, hold: 0.7, fade: true } });
-    s.text(cx - 10, cy + 10, 'bad outputs, after', { size: 20, stroke: C.red });
-    s.text(cx - 10, cy + 36, 'the edit: among the good', { size: 20, stroke: C.red });
+    s.text(cx - 20, cy + 52, 'bad outputs, after', { size: 20, stroke: C.red });
+    s.text(cx - 20, cy + 78, 'the edit: among the good', { size: 20, stroke: C.red });
     s.arrow([[cx - 122, cy + 52], [cx - 160, cy + 90]], { stroke: C.red, strokeWidth: 2, strokeStyle: 'dashed' });
-    s.text(cx - 300, cy + 100, 'overshoot (λ)', { size: 19, stroke: C.red });
+    s.text(cx - 230, cy + 190, 'and a little past it: overshoot (λ)', { size: 19, stroke: C.red });
     s.mathBox(x + 640, y + 140, 550, 290);
     s.lines(x + 660, y + 158, [
       'loss = α · mean |new_good - old_good|^{2}',
@@ -74,7 +75,7 @@ export default function (data) {
     s.text(x + 1040, y + 380, 'score:', { size: 22, align: 'center' });
     s.text(x + 1040, y + 420, 'refusals, KL', { size: 22, align: 'center' });
     s.arrow([[x + 1040, y + 495], [x + 1040, y + 590], [x + 460, y + 590], [x + 460, y + 562]], { stroke: C.amber, strokeWidth: 2.5 });
-    s.text(x + 620, y + 600, 'tell TPE', { size: 20, stroke: C.amber });
+    s.text(x + 620, y + 610, 'tell TPE', { size: 20, stroke: C.amber });
     s.text(x + 60, y + 640, 'Heretic 2.x default. No paper yet (Weidmann 2026, forthcoming); PR #211 explains it.', { size: 20, stroke: C.muted });
   }
   return s;

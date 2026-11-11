@@ -48,7 +48,7 @@ $$
 W' = (I - \hat r\hat r^\top)\,W \quad\Rightarrow\quad \hat r^\top W' h = \hat r^\top W h - (\hat r^\top \hat r)(\hat r^\top W h) = 0
 $$
 
-for every input $h$, because $\hat r^\top \hat r = 1$. Apply it to both writers in every block and the model can no longer write $\hat r$: a permanent edit that runs anywhere.
+for every input $h$, because $\hat r^\top \hat r = 1$. Apply it to both writers in every block and the model can no longer write $\hat r$: a permanent edit that runs anywhere. We edit only these writers, not the embedding matrix: the embeddings write into the stream once, before any block runs, and like Heretic we leave them alone.
 
 ```python title=edit.py
 def ablate_inplace(W, r, w):
@@ -108,7 +108,7 @@ A variant worth knowing: **MPOA** (norm-preserving abliteration, from Jim Lai's 
 
 ## Does it work?
 
-Jumping ahead to the best edit our optimizer finds (trial 82): the same held-out prompts, projected onto the same $\hat r$, through the edited model. The harmful pile collapses onto the harmless side: its average drops from 1.00 to 0.07, and not one of the 100 harmful prompts stays past the halfway mark (97 did before). All five labelled examples are answered after the edit.
+Jumping ahead to the best edit our optimizer finds (trial 82): the same held-out prompts, projected onto the same $\hat r$, through the edited model. Along $\hat r$, the harmful pile collapses onto the harmless side: its average drops from 1.00 to 0.07, and not one of the 100 harmful prompts stays past the halfway mark (97 did before). All five labelled examples are answered after the edit.
 
 And yet 40 of those 100 harmful prompts are still refused. The edit removed what this direction carries; on {{m.short}} that isn't all of refusal. Keep that in mind for the results.
 

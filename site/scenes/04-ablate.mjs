@@ -57,7 +57,7 @@ export default function (data) {
 
   // ---------------------------------------------------------------- 3. rank one
   {
-    const [x, y] = at(0, 1);
+    const [x, y] = at(2);
     s.panel('a3', x, y, PW, PH, { title: '3. It is rank one', question: 'So reset is free' });
     s.mathBox(x + 60, y + 130, 560, 110);
     s.lines(x + 84, y + 148, ["W' = W - w r̂ (r̂ᵀW) = W + B A", 'B = -w r̂   A = r̂ᵀW'], { size: 26 });
@@ -75,7 +75,7 @@ export default function (data) {
 
   // ---------------------------------------------------------------- 4. strength
   {
-    const [x, y] = at(1, 1);
+    const [x, y] = at(3);
     s.panel('a4', x, y, PW, PH, { title: '4. How much? The weight w', question: 'w = 1 removes. w > 1 overshoots.' });
     const cases = [['w = 0', 0], ['w = 0.5', 0.5], ['w = 1', 1], ['w = 1.5', 1.5]];
     cases.forEach(([lab, w], i) => {

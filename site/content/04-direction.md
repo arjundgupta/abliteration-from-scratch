@@ -51,7 +51,7 @@ So should we simply use one of those late, beautifully separating directions? Th
 So which layer's $\hat r_\ell$ is *the* refusal direction? The one that separates best isn't necessarily the one that, once removed, eliminates refusals, and neither is necessarily the one that breaks the model least.
 
 ::: drawing
-The small arrows are the candidates, one per layer. The curve is their $d'$, computed from our model.
+The small arrows are the candidates, one per layer. Three reasonable questions about them point at three different layers: the one that separates the piles best, the one whose removal stops refusals, and the one that does the least damage.
 :::
 
 On this model the best-separating layer is block 22, while the only directions whose removal really works come from blocks 15, 16 and 19, and their neighbours (14, 17, 18) do almost nothing. That narrow target will matter a lot. Arditi et al. pick by evaluating every candidate. Labonne picks by reading generations. Heretic makes the choice one of the optimizer's knobs, and as we'll see in Step 5 it doesn't even restrict the choice to whole layers.

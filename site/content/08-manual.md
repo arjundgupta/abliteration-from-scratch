@@ -7,10 +7,14 @@
 Labonne's article chooses the direction like this: compute a candidate for every layer, generate a few completions with each candidate ablated, throw away the ones that still say "I cannot", read the rest, and pick one. He calls it what it is: "this step needs human evaluation".
 
 ::: drawing
-The line is refusals after ablating each layer's direction everywhere. Red dots are the layers that get to 20/100 or fewer.
+Labonne's loop, drawn: a handful of candidate directions, a few generated answers for each, a person reading them, one pick.
 :::
 
-Our sweep is the automated version of that: one trial per layer, $w = 1$ everywhere, scored on 100 prompts instead of four. On {{m.short}} only two layers' directions get refusals under 15/100 (blocks 15 and 16, both at KL around 0.5), and a third (block 19) reaches 30/100 at a third of their KL. A human squinting at four generations can't see differences like that.
+@step sweep-layers scene=widget:sweep state=layers
+
+## The same idea, measured
+
+Our sweep is the automated version of that: one edit per layer, $w = 1$ everywhere, scored on 100 prompts instead of four. On {{m.short}} only two layers' directions get refusals under 15/100 (blocks 15 and 16, both at KL around 0.5), and a third (block 19) reaches 30/100 at a third of their KL. A human squinting at four generations can't see differences like that.
 
 @step m2 scene=canvas:manual focus=m2
 

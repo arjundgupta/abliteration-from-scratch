@@ -10,7 +10,7 @@ From the optimizer's point of view, a trial is a function $f(x) \to (\text{refus
 Ten numbers go into the dark box; two come out, {{m.trial_s}} seconds later.
 :::
 
-Bayesian optimization handles exactly this situation: keep a cheap model of where good results come from, fit it to every finished trial, and use it to choose the next point. The classic version models $p(y \mid x)$ with a Gaussian process. TPE flips it around.
+Bayesian optimization handles exactly this situation with two pieces. A **surrogate** is a cheap model of the objective, refit after every finished trial. An **acquisition function** scores candidate points using the surrogate, trading off "looks good" against "we know little here"; the next trial is its maximum. The classic version uses a Gaussian process for $p(y \mid x)$ as the surrogate and expected improvement as the acquisition function. TPE keeps expected improvement but flips the surrogate around: it models $p(x \mid y)$ instead. The one-knob figure in the next steps shows both pieces at work.
 
 @step tpe-startup scene=widget:tpe1d state=startup
 

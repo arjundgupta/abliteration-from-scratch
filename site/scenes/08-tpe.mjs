@@ -46,7 +46,7 @@ export default function (data) {
       s.rect(bx, y + 470 - v * 280, 18, v * 280, { fill: good.has(i) ? C.green : C.grey, strokeWidth: 1.1, roughness: 0.5, round: false });
     });
     s.line([[x + 60 + nGood * 26 - 4, y + 160], [x + 60 + nGood * 26 - 4, y + 490]], { stroke: C.red, strokeWidth: 3, strokeStyle: 'dashed' });
-    s.text(x + 60 + nGood * 26 + 6, y + 160, 'gamma = 10%', { size: 22, stroke: C.red });
+    s.text(x + 60 + nGood * 26 + 6, y + 160, 'γ = 10%', { size: 22, stroke: C.red });
     s.text(x + 60, y + 500, 'good', { size: 20, stroke: '#2f9e44' });
     s.text(x + 180, y + 500, 'bad (everything else)', { size: 20, stroke: C.muted });
     // right: where they are in x
@@ -67,14 +67,14 @@ export default function (data) {
   // ---------------------------------------------------------------- 3. why the ratio
   {
     const [x, y] = at(2);
-    s.panel('t3', x, y, PW, PH, { title: '3. Why l(x) / g(x)?', question: 'Expected improvement, rewritten' });
+    s.panel('t3', x, y, PW, 540, { title: '3. Why l(x) / g(x)?', question: 'Expected improvement, rewritten' });
     s.mathBox(x + 60, y + 120, 1120, 330);
     s.lines(x + 90, y + 140, [
-      'EI(x) = integral over y < y* of (y* - y) p(y | x) dy',
+      'EI(x) = ∫ over y < y*  of  (y* - y) p(y | x) dy',
       ['Bayes:  p(y | x) = p(x | y) p(y) / p(x)', {}],
-      ['TPE models p(x | y) instead:  l(x) if y < y*,  g(x) otherwise,  with p(y < y*) = gamma', { size: 22 }],
-      'p(x) = gamma l(x) + (1 - gamma) g(x)',
-      ['so  EI(x)  is proportional to  ( gamma + (1 - gamma) g(x) / l(x) )^{-1}', { stroke: C.red }],
+      ['TPE models p(x | y) instead:  l(x) if y < y*,  g(x) otherwise,  with p(y < y*) = γ', { size: 22 }],
+      'p(x) = γ l(x) + (1 - γ) g(x)',
+      ['so  EI(x)  is proportional to  ( γ + (1 - γ) g(x) / l(x) )^{-1}', { stroke: C.red }],
       ['bigger l(x)/g(x)  =  bigger expected improvement', { stroke: C.red, size: 28 }],
     ], { size: 25, gap: 1.35 });
     s.text(x + 60, y + 490, 'Bergstra, Bardenet, Bengio & Kegl (2011). The quantile y* never appears again: only the split does.', { size: 20, stroke: C.muted });
@@ -82,11 +82,11 @@ export default function (data) {
 
   // ---------------------------------------------------------------- 4. Parzen estimators
   {
-    const [x, y] = at(0, 1);
+    const [x, y] = at(3);
     s.panel('t4', x, y, PW, PH, { title: '4. Parzen estimators', question: 'One bump per trial, plus a prior' });
     const ax = x + 80, ay = y + 520, aw = 700, ah = 300;
     s.arrow([[ax - 6, ay], [ax + aw + 20, ay]], { strokeWidth: 2 });
-    s.text(ax + aw + 20, ay + 14, 'x in [0, 1]', { size: 19, align: 'right' });
+    s.text(ax + aw + 20, ay + 40, 'x in [0, 1]', { size: 19, align: 'right' });
     const goodPts = [0.62, 0.68, 0.7], badPts = [0.1, 0.05, 0.3, 0.48, 0.2, 0.42, 0.93, 0.55, 0.15, 0.35, 0.85, 0.25, 0.45, 0.78];
     const sg = 0.07;
     const N = 80, X = (u) => ax + u * aw;
@@ -111,10 +111,10 @@ export default function (data) {
     s.text(X(0.2), ay - 150, 'g(x)', { size: 26, stroke: C.muted });
     s.mathBox(x + 820, y + 140, 380, 290);
     s.lines(x + 836, y + 158, [
-      'l(x) = 1/(n+1) [ sum_i N(x; x_i, s)', '          + N(x; 0.5, 1) ]',
-      ['s = 0.2 n^{-1/(d+4)}', { stroke: C.red }],
+      'l(x) = 1/(n+1) [ Σ_i N(x; x_i, σ)', '          + N(x; 0.5, 1) ]',
+      ['σ = 0.2 n^{-1/(d+4)}', { stroke: C.red }],
       ['truncated to [0, 1]', { size: 21 }],
-      ['s >= 1 / min(100, n + 2)', { size: 21 }],
+      ['σ at least 1 / min(100, n + 2)', { size: 21 }],
     ], { size: 21, gap: 1.25 });
     s.text(x + 830, y + 470, 'Knobs are rescaled to [0, 1]', { size: 20 });
     s.text(x + 830, y + 500, 'first. The wide "prior" bump', { size: 20 });
@@ -125,7 +125,7 @@ export default function (data) {
 
   // ---------------------------------------------------------------- 5. two objectives
   {
-    const [x, y] = at(1, 1);
+    const [x, y] = at(4);
     s.panel('t5', x, y, PW, PH, { title: '5. Two objectives', question: 'Who counts as "good" now?' });
     const ox = x + 100, oy = y + 560, w = 560, h = 380;
     s.arrow([[ox - 6, oy], [ox + w + 20, oy]], { strokeWidth: 2 });
@@ -139,7 +139,11 @@ export default function (data) {
     const stairs = (pts, col) => { const q = []; pts.forEach((p, i) => { const [a, b] = P(...p); if (i) q.push([a, q[q.length - 1][1]]); q.push([a, b]); }); s.line(q, { stroke: col, strokeWidth: 2.5 }); };
     // hypervolume of front 1
     const ref = [0.98, 0.98];
-    f1.forEach(([a, b], i) => { const nx = f1[i + 1] ? f1[i + 1][0] : ref[0]; const [x1, y1] = P(a, b); const [x2] = P(nx, 0); const [, yr] = P(0, ref[1]); s.rect(x1, yr, x2 - x1, y1 - yr, { fill: '#fff3bf', stroke: 'transparent', strokeWidth: 0, roughness: 0, round: false, opacity: 70 }); });
+    // exactly the region front 1 dominates, up to the reference point: one polygon along the staircase
+    const hv = [P(f1[0][0], ref[1])];
+    f1.forEach(([a, b], i) => { if (i) hv.push(P(a, f1[i - 1][1])); hv.push(P(a, b)); });
+    hv.push(P(ref[0], f1[f1.length - 1][1]), P(ref[0], ref[1]), P(f1[0][0], ref[1]));
+    s.line(hv, { fill: '#fff3bf', stroke: '#f6d365', strokeWidth: 1, polygon: true, roughness: 0, fillStyle: 'solid', opacity: 85 });
     stairs(f1, C.red);
     stairs(f2, C.violet);
     for (const p of f1) { const [a, b] = P(...p); s.ellipse(a - 9, b - 9, 18, 18, { fill: C.green, stroke: '#2f9e44', strokeWidth: 1.6 }); }
@@ -159,7 +163,7 @@ export default function (data) {
 
   // ---------------------------------------------------------------- 6. one round
   {
-    const [x, y] = at(2, 1);
+    const [x, y] = at(5);
     s.panel('t6', x, y, PW, PH, { title: '6. One round of TPE', question: 'All of it, in order' });
     const steps = [['history', C.grey], ['split: good / bad', C.green], ['fit l(x) and g(x)', C.lavender], ['draw 128 from l', C.yellow], ['argmax log l - log g', C.roseFill]];
     steps.forEach(([t, f], i) => {
