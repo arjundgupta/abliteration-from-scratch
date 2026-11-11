@@ -36,7 +36,7 @@ export default function (data) {
       const a = -0.25 - Math.sin(i / 5) * 0.5 - i * 0.03;
       const cx = x + 70 + i * step, cy = y + 190;
       s.arrow([[cx, cy], [cx + Math.cos(a) * 30, cy + Math.sin(a) * 30]], { stroke: C.red, strokeWidth: 2, roughness: 0.5, head: 'arrow' });
-      if (i % 4 === 0 || i === m.Lm1) s.text(cx + 6, cy + 24, String(i), { size: 16, align: 'center', stroke: C.muted });
+      if (i % 4 === 0 || i === m.Lm1) s.text(cx + 6, cy + 36, String(i), { size: 16, align: 'center', stroke: C.muted });
     }
     s.text(x + 60, y + 128, `r̂_{0} ... r̂_{${m.Lm1}}: every layer gives its own candidate`, { size: 20, stroke: C.muted });
     // three questions you can ask of every candidate, and they point at different layers

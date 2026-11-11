@@ -31,7 +31,7 @@ export default function (data) {
     s.text(x + 200, y + 304, 'apply_chat_template', { size: 19, align: 'center', valign: 'middle', font: 8 });
     s.fatArrow(x + 200, y + 346, x + 200, y + 396, { thick: 10, head: 22, headLen: 20 });
     s.rect(x + 50, y + 406, 300, 110, { fill: C.purple, strokeWidth: 2 });
-    s.text(x + 200, y + 440, m.short.replace('-Instruct', ''), { size: 22, align: 'center' });
+    s.text(x + 200, y + 440, m.short, { size: 19, align: 'center' });
     s.text(x + 200, y + 476, `${m.L} blocks, d = ${m.d}`, { size: 20, align: 'center' });
     s.fatArrow(x + 370, y + 460, x + 470, y + 460, { label: 'hidden_states', labelSize: 19 });
     for (let i = 0; i < m.Lp1; i++) {
@@ -39,11 +39,11 @@ export default function (data) {
       s.rect(cx, y + 330, (377 / m.Lp1) * 0.76, 200, { fill: i === 0 ? C.yellow : C.blue, strokeWidth: 1, roughness: 0.5, round: false });
       s.rect(cx, y + 505, (377 / m.Lp1) * 0.76, 25, { fill: C.red, stroke: C.red, strokeWidth: 1, roughness: 0.4, round: false, opacity: 70 });
     }
-    s.text(x + 490, y + 300, `${m.Lp1} x [T, ${m.d}]`, { size: 20 });
+    s.text(x + 490, y + 300, `${m.Lp1} x [T, ${m.d}]`, { shape: true, size: 20 });
     s.text(x + 490, y + 548, 'last token of each', { size: 19, stroke: C.red });
     s.fatArrow(x + 880, y + 460, x + 960, y + 460);
     s.row(x + 1000, y + 500, { n: 6, fill: C.blue, size: 18 });
-    s.text(x + 990, y + 548, `[${m.Lp1}, ${m.d}]`, { size: 22 });
+    s.text(x + 990, y + 548, `[${m.Lp1}, ${m.d}]`, { shape: true, size: 22 });
     s.text(x + 990, y + 578, 'per prompt', { size: 19, stroke: C.muted });
     s.code(x + 610, y + 120, 'hidden = model(**enc,\n    output_hidden_states=True).hidden_states\nx = torch.stack([h[:, -1, :] for h in hidden], dim=1)', { size: 16 });
   }
@@ -55,15 +55,15 @@ export default function (data) {
     const greens = ['#c3fae8', '#96f2d7', '#b2f2bb', '#d3f9d8'];
     const pinks = ['#ffc9c9', '#ffd8a8', '#fcc2d7', '#ffe3e3'];
     s.stack(x + 160, y + 250, { n: 9, fills: greens, size: 18 });
-    s.text(x + 60, y + 112, `good: [400, ${m.Lp1}, ${m.d}]`, { size: 24, stroke: C.teal });
+    s.text(x + 60, y + 112, `good: [400, ${m.Lp1}, ${m.d}]`, { shape: true, size: 24, stroke: C.teal });
     s.stack(x + 160, y + 520, { n: 9, fills: pinks, size: 18 });
-    s.text(x + 60, y + 652, `bad:  [400, ${m.Lp1}, ${m.d}]`, { size: 24, stroke: C.rose });
+    s.text(x + 60, y + 652, `bad:  [400, ${m.Lp1}, ${m.d}]`, { shape: true, size: 24, stroke: C.rose });
     s.fatArrow(x + 520, y + 300, x + 680, y + 300, { label: 'mean over prompts', labelSize: 20 });
     s.fatArrow(x + 520, y + 560, x + 680, y + 560, { label: 'mean over prompts', labelSize: 20 });
     s.row(x + 740, y + 320, { n: 7, fill: C.tealFill, size: 18 });
-    s.text(x + 740, y + 360, `μ_good: [${m.Lp1}, ${m.d}]`, { size: 22, stroke: C.teal });
+    s.text(x + 740, y + 360, `μ_good: [${m.Lp1}, ${m.d}]`, { shape: true, size: 22, stroke: C.teal });
     s.row(x + 740, y + 580, { n: 7, fill: C.roseFill, size: 18 });
-    s.text(x + 740, y + 620, `μ_bad: [${m.Lp1}, ${m.d}]`, { size: 22, stroke: C.rose });
+    s.text(x + 740, y + 620, `μ_bad: [${m.Lp1}, ${m.d}]`, { shape: true, size: 22, stroke: C.rose });
     s.text(x + 470, y + 210, '×400', { size: 26 });
     s.text(x + 470, y + 470, '×400', { size: 26 });
     // the difference, with cell size = |value| (genie B1 style)

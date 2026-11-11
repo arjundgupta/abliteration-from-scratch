@@ -58,7 +58,7 @@ export default async function (root, ctx) {
       labels.sort((a, b) => b.y - a.y);
       for (let j = 1; j < labels.length; j++) labels[j].y = Math.min(labels[j].y, labels[j - 1].y - 17);
       for (const { k, y } of labels) {
-        el('text', { x: m.l + W - 4, y: y - 5, 'text-anchor': 'end', 'font-size': 11, fill: FRONT_COLORS[k], style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, g).textContent = `front ${k + 1}`;
+        el('text', { x: m.l + W - 4, y: y - 8, 'text-anchor': 'end', 'font-size': 11, fill: FRONT_COLORS[k], style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:6px' }, g).textContent = `front ${k + 1}`;
       }
     }
   }

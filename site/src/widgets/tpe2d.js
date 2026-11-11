@@ -39,7 +39,7 @@ export default async function (root, ctx) {
     const U = (t) => [(t.x[DX[0]] - DX[1]) / (DX[2] - DX[1]), (Math.max(0.8, t.x[DY[0]]) - DY[1]) / (DY[2] - DY[1])];
     const l = parzen(hist.filter((_, i) => good.has(i)).map(U), 2);
     const g = parzen(hist.filter((_, i) => !good.has(i)).map(U), 2);
-    const m = { l: 44, r: 120, t: 10, b: 40 };
+    const m = { l: 44, r: 170, t: 10, b: 40 };
     const W = Math.min(w - m.l - m.r, (h - m.t - m.b) * 1.5), H = h - m.t - m.b;
     const xs = (u) => m.l + u * W, ys = (v) => m.t + (1 - v) * H;
     const G = 36, vals = [];

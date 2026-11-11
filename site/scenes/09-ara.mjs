@@ -12,7 +12,7 @@ export default function (data) {
     s.text(x + 60, y + 160, 'at the last token, for 400 good and 400 bad prompts:', { size: 22 });
     s.row(x + 120, y + 330, { n: 7, fill: C.tealFill, size: 18 });
     s.row(x + 120, y + 420, { n: 7, fill: C.roseFill, size: 18 });
-    s.text(x + 60, y + 470, 'inputs  [400, k]', { size: 21 });
+    s.text(x + 60, y + 470, 'inputs  [400, k]', { shape: true, size: 21 });
     s.fatArrow(x + 380, y + 330, x + 470, y + 330);
     s.fatArrow(x + 380, y + 410, x + 470, y + 410);
     s.grid(x + 500, y + 280, 6, 9, { size: 20, fill: C.purple });
@@ -21,7 +21,7 @@ export default function (data) {
     s.fatArrow(x + 700, y + 410, x + 790, y + 410);
     s.row(x + 840, y + 330, { n: 7, fill: C.tealFill, size: 18 });
     s.row(x + 840, y + 420, { n: 7, fill: C.roseFill, size: 18 });
-    s.text(x + 800, y + 470, `outputs  [400, ${m.d}]`, { size: 21 });
+    s.text(x + 800, y + 470, `outputs  [400, ${m.d}]`, { shape: true, size: 21 });
     s.text(x + 60, y + 560, `A PyTorch forward hook on each o_proj and down_proj: ${m.writers} matrices, each optimized on its own.`, { size: 21, stroke: C.red });
     s.text(x + 60, y + 600, 'Memory stays close to plain abliteration.', { size: 21, stroke: C.muted });
   }
@@ -75,7 +75,7 @@ export default function (data) {
     s.text(x + 1040, y + 380, 'score:', { size: 22, align: 'center' });
     s.text(x + 1040, y + 420, 'refusals, KL', { size: 22, align: 'center' });
     s.arrow([[x + 1040, y + 495], [x + 1040, y + 590], [x + 460, y + 590], [x + 460, y + 562]], { stroke: C.amber, strokeWidth: 2.5 });
-    s.text(x + 620, y + 610, 'tell TPE', { size: 20, stroke: C.amber });
+    s.text(x + 1054, y + 528, 'tell TPE', { size: 20, stroke: C.amber });
     s.text(x + 60, y + 640, 'Heretic 2.x default. No paper yet (Weidmann 2026, forthcoming); PR #211 explains it.', { size: 20, stroke: C.muted });
   }
   return s;

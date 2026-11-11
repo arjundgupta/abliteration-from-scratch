@@ -66,7 +66,11 @@ export default async function (root, ctx) {
     const { l, g } = (() => { const gd = hist.filter((_, i) => good.has(i)).map((q) => [q.x / XMAX]); const bd = hist.filter((_, i) => !good.has(i)).map((q) => [q.x / XMAX]); return { l: parzen(gd), g: parzen(bd) }; })();
     const m = { l: 40, r: 12 };
     const W = w - m.l - m.r;
-    const top = { y: 18, h: h * 0.44 }, bot = { y: h * 0.6, h: h * 0.3 };
+    // short charts (phones): leave a clear gutter between the x-axis ticks and the density panel
+    const short = h < 460;
+    const top = { y: 18, h: h * (short ? 0.4 : 0.44) };
+    const bot = short ? { y: top.y + top.h + 48 } : { y: h * 0.6, h: h * 0.3 };
+    if (short) bot.h = h - bot.y - 38;
     const xs = (x) => m.l + (x / XMAX) * W;
     const ys = (v) => top.y + (1 - v) * top.h;
     axes(s.svg, { x: m.l, y: top.y, w: W, h: top.h, xs, ys, xticks: Array.from({ length: Math.floor(XMAX / 5) + 1 }, (_, i) => i * 5), yticks: [0, 0.5, 1], ylabel: 'refusals left (lower is better)', yfmt: (v) => Math.round(v * 100) });
@@ -85,17 +89,17 @@ export default async function (root, ctx) {
     const N = 200;
     const lv = [], gv = [], rv = [];
     for (let k = 0; k <= N; k++) { const u = k / N; const a = l.logpdf([u]), b = g.logpdf([u]); lv.push(Math.exp(a)); gv.push(Math.exp(b)); rv.push(a - b); }
-    const dmax = Math.max(...lv, ...gv);
+    const dmax = Math.max(...lv, ...gv) * (short ? 1.2 : 1);  // headroom for the l(x), g(x) labels
     const yd = (v) => bot.y + bot.h - (v / dmax) * bot.h;
     el('line', { x1: m.l, x2: m.l + W, y1: bot.y + bot.h, y2: bot.y + bot.h, stroke: '#d9d7d1' }, s.svg);
-    el('text', { x: m.l, y: bot.y - 10, 'font-size': 10.5, fill: C.secondary, 'letter-spacing': '.08em' }, s.svg).textContent = 'DENSITIES OVER x';
+    if (W > 520) el('text', { x: m.l, y: bot.y - 10, 'font-size': 10.5, fill: C.secondary, 'letter-spacing': '.08em' }, s.svg).textContent = 'DENSITIES OVER x';
     if (show.dens) {
       el('path', { d: `M${xs(0)},${bot.y + bot.h} ` + gv.map((v, k) => `L${xs((k / N) * XMAX)},${yd(v)}`).join(' ') + ` L${xs(XMAX)},${bot.y + bot.h}Z`, fill: '#ecebe6', stroke: '#a9a7a1', 'stroke-width': 1.4 }, s.svg);
       el('path', { d: `M${xs(0)},${bot.y + bot.h} ` + lv.map((v, k) => `L${xs((k / N) * XMAX)},${yd(v)}`).join(' ') + ` L${xs(XMAX)},${bot.y + bot.h}Z`, fill: 'rgba(8,152,112,.14)', stroke: C.good, 'stroke-width': 2 }, s.svg);
       const li = lv.indexOf(Math.max(...lv));
-      el('text', { x: xs((li / N) * XMAX) + 8, y: yd(lv[li]) + 18, 'font-size': 12, fill: C.good, 'font-weight': 600, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, s.svg).textContent = 'l(x)';
+      el('text', { x: Math.min(xs((li / N) * XMAX) + 8, m.l + W - 34), y: yd(lv[li]) - 8, 'font-size': 12, fill: C.good, 'font-weight': 600, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, s.svg).textContent = 'l(x)';
       const gi = gv.indexOf(Math.max(...gv));
-      el('text', { x: xs((gi / N) * XMAX) + 8, y: yd(gv[gi]) + 18, 'font-size': 12, fill: C.secondary, 'font-weight': 600, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, s.svg).textContent = 'g(x)';
+      el('text', { x: Math.min(xs((gi / N) * XMAX) + 8, m.l + W - 34), y: yd(gv[gi]) - 8, 'font-size': 12, fill: C.secondary, 'font-weight': 600, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, s.svg).textContent = 'g(x)';
     }
     if (show.cands) cands.forEach((u) => el('line', { x1: xs(u * XMAX), x2: xs(u * XMAX), y1: bot.y + bot.h + 4, y2: bot.y + bot.h + 14, stroke: C.opt, 'stroke-width': 1.2, opacity: 0.7 }, s.svg));
     if (show.cands) el('text', { x: m.l, y: bot.y + bot.h + 30, 'font-size': 10.5, fill: C.optInk, 'letter-spacing': '.06em' }, s.svg).textContent = '128 CANDIDATES DRAWN FROM l(x)';
@@ -103,7 +107,7 @@ export default async function (root, ctx) {
       const rmin = Math.min(...rv), rmax = Math.max(...rv);
       const yr = (v) => bot.y + bot.h - ((v - rmin) / (rmax - rmin + 1e-9)) * bot.h * 0.95;
       el('path', { d: curve(rv.map((v, k) => [(k / N) * XMAX, v]), xs, yr), fill: 'none', stroke: C.opt, 'stroke-width': 2.2 }, s.svg);
-      el('text', { x: m.l + W, y: bot.y - 10, 'text-anchor': 'end', 'font-size': 10.5, fill: C.optInk, 'letter-spacing': '.06em' }, s.svg).textContent = 'AMBER: LOG l(x) − LOG g(x)';
+      el('text', { x: m.l + W, y: bot.y - 10, 'text-anchor': 'end', 'font-size': 10.5, fill: C.optInk, 'letter-spacing': '.06em' }, s.svg).textContent = short ? 'AMBER: LOG l − LOG g' : 'AMBER: LOG l(x) − LOG g(x)';
       if (next !== null) {
         el('line', { x1: xs(next), x2: xs(next), y1: top.y, y2: bot.y + bot.h, stroke: C.opt, 'stroke-width': 1.3, 'stroke-dasharray': '2 3' }, s.svg);
         el('circle', { cx: xs(next), cy: top.y + top.h, r: 6, fill: C.opt }, s.svg);

@@ -3,7 +3,8 @@ import { C, measure } from '../build/excali.mjs';
 export { Scene, C } from '../build/excali.mjs';
 
 export const PW = 1240, PH = 700, GAP = 90;
-export const at = (col, row = 0, w = PW, h = PH) => [col * (PW + GAP), row * (PH + GAP), w, h];
+// Panels stack in one column, like pi: the camera scrolls down the drawing and the neighbours stay in view, dimmed.
+export const at = (row, col = 0, w = PW, h = PH) => [col * (PW + GAP), row * (PH + GAP), w, h];
 
 /** Small prompt card: a rounded box with a line of text (or redacted scribbles). */
 export function card(s, x, y, text, o = {}) {

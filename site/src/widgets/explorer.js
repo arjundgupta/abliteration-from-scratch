@@ -42,9 +42,9 @@ export default async function (root, ctx) {
   function detail() {
     right.innerHTML = '';
     const t = trials[sel];
-    if (!t) return;
+    if (!t) { html('p', { class: 'w-title', style: 'margin:0' }, right, 'REPLAYING THE RUN…'); return; }
     html('p', { class: 'w-title', style: 'margin:0 0 4px' }, right, `TRIAL ${t.t} · ${t.t < 30 ? 'RANDOM' : 'TPE'}`);
-    html('p', { style: 'font:400 22px/1.2 var(--serif);margin:0 0 12px' }, right, `${Math.round(t.r * 100)}/100 refusals · KL ${t.kl.toFixed(4)}`);
+    html('p', { style: 'font:400 22px/1.2 var(--serif);margin:0 0 12px' }, right, `${Math.round(t.r * 100)}/100 · KL ${t.kl.toFixed(3)}`);
     const box = html('div', { style: 'height:110px;position:relative;margin:0 0 10px' }, right);
     const k = el('svg', { style: 'width:100%;height:100%' }, box);
     const w = 262, h = 100;
@@ -72,8 +72,8 @@ export default async function (root, ctx) {
     update(state) {
       clearInterval(timer);
       if (state === 'replay' && !ctx.reduced.matches) {
-        n = 1;
-        timer = setInterval(() => { n += 1; sl.set(n); s.redraw(); if (n >= trials.length) clearInterval(timer); }, 60);
+        n = 1; sel = -1;
+        timer = setInterval(() => { n += 1; sl.set(n); if (n >= trials.length) { clearInterval(timer); sel = trials.findIndex((t) => t.t === viz.chosen_trial); } s.redraw(); }, 60);
       } else { n = trials.length; sl.set(n); }
       if (state === 'chosen') sel = trials.findIndex((t) => t.t === viz.chosen_trial);
       s.redraw();

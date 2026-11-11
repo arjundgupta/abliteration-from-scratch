@@ -7,6 +7,7 @@ import container from 'markdown-it-container';
 import katex from 'katex';
 import hljs from 'highlight.js';
 import { renderSVG, fontFaces } from './excali.mjs';
+import { makeRefs } from './refs.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -83,6 +84,8 @@ const parseAttrs = (s) => {
   for (const m of s.matchAll(/(\w+)=("([^"]*)"|\S+)/g)) out[m[1]] = m[3] ?? m[2];
   return out;
 };
+const escHtml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const refs = makeRefs({ projectRoot: path.resolve(ROOT, '..'), cachePath: rel('data/refs-cache.json'), hljs, md, esc: escHtml });
 const chapters = [];
 const steps = [];
 for (const file of fs.readdirSync(rel('content')).filter((f) => f.endsWith('.md')).sort()) {
@@ -95,7 +98,17 @@ for (const file of fs.readdirSync(rel('content')).filter((f) => f.endsWith('.md'
     const rows = c.results.map((r) => `| ${r.name} | ${pct(r.arc_easy)} | ${pct(r.gsm8k)} |`).join('\n');
     return `| model | ARC-Easy (${c.n_arc} q) | GSM8K (${c.n_gsm} q) |\n|---|---|---|\n${rows}`;
   });
-  const flush = () => { if (cur) { cur.html = md.render(fill(cur.body.join('\n'))); steps.push(cur); cur = null; } };
+  const flush = () => {
+    if (!cur) return;
+    // @@code / @@note lines become HTML after markdown rendering (placeholders keep markdown-it out of <pre>)
+    const blocks = [];
+    const body = fill(cur.body.join('\n'))
+      .replace(/^@@q (.+)$/gm, (_, q) => { blocks.push(`<p class="step-q"><span>Question</span>${md.renderInline(q)}</p>\n`); return `<!--REF:${blocks.length - 1}-->`; })
+      .replace(/^@@(code|note) .+$/gm, (line) => { blocks.push(refs.expand(line)); return `<!--REF:${blocks.length - 1}-->`; });
+    cur.html = md.render(body).replace(/<!--REF:(\d+)-->/g, (_, i) => blocks[+i]);
+    steps.push(cur);
+    cur = null;
+  };
   for (const line of src.split('\n')) {
     const ch = line.match(/^@chapter\s+(\S+)\s+"([^"]+)"(.*)$/);
     const st = line.match(/^@step\s+(\S+)(.*)$/);
@@ -110,6 +123,8 @@ for (const file of fs.readdirSync(rel('content')).filter((f) => f.endsWith('.md'
   }
   flush();
 }
+
+refs.save();
 
 // ---------------------------------------------------------------- scenes (Style B)
 const scenesMeta = {};
@@ -204,6 +219,11 @@ const article = steps.map((s, i) => {
 </section>`;
 }).join('\n');
 
+const tabs = chapters.map((c) => {
+  const first = steps.find((s) => s.id === steps.find((t) => t.chapter === c.id).id);
+  return `<a class="chapter-tab" href="#${first.id}" data-step="${first.id}" data-chapter="${c.id}" title="${esc(c.title)}"><span class="ct-num">${c.number !== undefined ? String(c.number).padStart(2, '0') : '00'}</span><span class="ct-label">${esc(c.short ?? c.title)}</span></a>`;
+}).join('');
+
 const toc = chapters.map((c) => {
   const first = steps.find((s) => s.chapter === c.id);
   return `<li><a href="#${first.id}" data-step="${first.id}">${c.number !== undefined ? `<span class="toc-num">${c.number}</span>` : '<span class="toc-num">·</span>'}${esc(c.title)}</a></li>`;
@@ -231,6 +251,7 @@ const tpl = fs.readFileSync(rel('src/index.html'), 'utf8');
 const html = tpl
   .replace('<!--ARTICLE-->', article)
   .replace('<!--TOC-->', toc)
+  .replace('<!--TABS-->', tabs)
   .replace('/*MANIFEST*/', JSON.stringify(manifest).replace(/</g, '\\u003c'));
 fs.writeFileSync(path.join(DIST, 'index.html'), html);
 fs.rmSync(path.join(DIST, 'assets/index.html'));

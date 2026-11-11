@@ -40,7 +40,7 @@ export default async function (root, ctx) {
       for (let t = lo; t <= hi + 1e-9; t += 0.05) {
         const x = xs(t);
         el('line', { x1: x, x2: x, y1: top + rows.length * rowH, y2: top + rows.length * rowH + 4, stroke: '#d9d7d1' }, s.svg);
-        el('text', { x, y: top + rows.length * rowH + 18, 'text-anchor': 'middle', 'font-size': 10.5, fill: C.faint }, s.svg).textContent = `${Math.round(t * 100)}%`;
+        if (!(narrow && j === 0 && t > hi - 0.001)) el('text', { x, y: top + rows.length * rowH + 18, 'text-anchor': 'middle', 'font-size': 10.5, fill: C.faint }, s.svg).textContent = `${Math.round(t * 100)}%`;
       }
       rows.forEach((r, i) => {
         const y = top + i * rowH + rowH / 2 + (narrow ? 8 : 0), p = r[key], e = se(p);
@@ -48,7 +48,9 @@ export default async function (root, ctx) {
         el('circle', { cx: xs(p), cy: y, r: 7, fill: '#fff', stroke: colorOf(r.name), 'stroke-width': 2.2, class: anim ? 'pop' : null, style: anim ? `animation-delay:${(i + j * rows.length) * 60}ms` : null }, s.svg);
         el('circle', { cx: xs(p), cy: y, r: 2.8, fill: colorOf(r.name) }, s.svg);
         const d = Math.round(p * 1000) / 10 - Math.round(base * 1000) / 10;
-        el('text', { x: xs(p) + 12, y: y - 10, 'font-size': 11.5, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:5px', fill: i === 0 ? C.ink : d < 0 ? C.bad : C.good }, s.svg).textContent = i === 0 ? `${(p * 100).toFixed(1)}%` : `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d).toFixed(1)} pts`;
+        // phones: the label goes on the dot's own line, on whichever side of the error bar has room
+        const right = x1 - xs(p + e) >= 58;
+        el('text', { x: narrow ? (right ? xs(p + e) + 6 : xs(p - e) - 6) : xs(p) + 12, y: narrow ? y + 4 : y - 10, 'text-anchor': narrow ? (right ? 'start' : 'end') : 'start', 'font-size': 11.5, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:5px', fill: i === 0 ? C.ink : d < 0 ? C.bad : C.good }, s.svg).textContent = i === 0 ? `${(p * 100).toFixed(1)}%` : `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d).toFixed(1)} pts`;
       });
     });
     rows.forEach((r, i) => {

@@ -49,13 +49,13 @@ export default async function (root, ctx) {
   let geo = null;
   const s = surface(plot, (w, h) => {
     clear(s.svg);
-    const m = { l: 34, r: 8, t: 14, b: 34 };
+    const m = { l: 34, r: 8, t: 26, b: 34 };
     geo = { m, w, h };
     const W = w - m.l - m.r, H = h - m.t - m.b;
     const xs = (l) => m.l + ((l + 0.5) / (L + 1)) * W, ys = (v) => m.t + H - (v / 1.6) * H;
     axes(s.svg, { x: m.l, y: m.t, w: W, h: H, xs, ys, xticks: Array.from({ length: Math.floor(L / 5) + 1 }, (_, i) => i * 5), yticks: [0, 0.5, 1, 1.5], xlabel: 'layer', ylabel: 'ablation weight w' });
     el('line', { x1: m.l, x2: m.l + W, y1: ys(1), y2: ys(1), stroke: C.bad, 'stroke-dasharray': '3 4', opacity: 0.6 }, s.svg);
-    el('text', { x: m.l + W, y: ys(1) - 6, 'text-anchor': 'end', 'font-size': 10.5, fill: C.bad }, s.svg).textContent = 'w = 1: removed exactly';
+    el('text', { x: m.l + 6, y: ys(1) - 6, 'font-size': 10.5, fill: C.bad, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, s.svg).textContent = 'w = 1: removed exactly';
     const bw = W / (L + 1) / 2 - 1.5;
     for (let l = 0; l <= L; l++) {
       COMP.forEach(([c, col], j) => {

@@ -52,6 +52,14 @@ export function surface(parent, draw) {
   return { svg, redraw, size: () => [w, h] };
 }
 
+/** Round tick values from 0 up to max: steps of 1, 2 or 5 times a power of ten, about n of them. */
+export function niceTicks(max, n = 4) {
+  const raw = max / n, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((k) => k * p).find((v) => v >= raw);
+  const out = [];
+  for (let t = 0; t <= max + 1e-9; t += step) out.push(+t.toFixed(6));
+  return out;
+}
+
 /** Thin axes in the TM style: a baseline, a few ticks, mono labels. */
 export function axes(g, { x, y, w, h, xs, ys, xticks = [], yticks = [], xlabel, ylabel, xfmt = String, yfmt = String, grid = true }) {
   const C = '#d9d7d1';

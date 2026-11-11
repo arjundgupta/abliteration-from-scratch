@@ -31,7 +31,7 @@ export const C = {
   blueInk: '#1971c2',
   violet: '#6741d9',
   amber: '#f08c00',
-  muted: '#868e96',
+  muted: '#5f6670',
 };
 
 // ---------------------------------------------------------------- fonts / measuring
@@ -157,7 +157,7 @@ export class Scene {
   }
 
   text(x, y, str, o = {}) {
-    const size = o.size ?? 20;
+    const size = Math.max(o.size ?? 20, (o.font ?? 5) === 8 ? 15 : 17);  // legibility floor once the camera scales a panel down
     const fam = o.font ?? 5;
     const { width, height } = measure(str, size, fam);
     let tx = x;
@@ -165,6 +165,10 @@ export class Scene {
     if (o.align === 'right') tx = x - width;
     let ty = y;
     if (o.valign === 'middle') ty = y - height / 2;
+    if (o.shape) {
+      // a yellow sticky-note tag behind a tensor shape (PLAN.md §3: "yellow shape tags")
+      this.rect(tx - 8, ty - 3, width + 16, height + 6, { fill: C.yellow, stroke: '#e0b400', strokeWidth: 1.2, roughness: 0.7 });
+    }
     const el = this._base('text', tx, ty, width, height, { round: false, ...o, fill: 'transparent' });
     Object.assign(el, {
       text: str, originalText: str, fontSize: size, fontFamily: fam,

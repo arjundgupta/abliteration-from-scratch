@@ -1,5 +1,5 @@
 // Mine vs theirs: Pareto fronts on the same model, same data, same budget.
-import { el, html, frame, surface, clear, C, axes, fronts, staircase, hypervolume, pills } from './_ui.js';
+import { niceTicks, el, html, frame, surface, clear, C, axes, fronts, staircase, hypervolume, pills } from './_ui.js';
 
 const STYLE = {
   tpe: { col: '#fccc50', ink: '#a86d00', name: 'heretic-mini · our TPE' },
@@ -51,7 +51,7 @@ export default async function (root, ctx, opts = {}) {
       const W = w - m.l - m.r, H = h - m.t - m.b, n = Math.max(...names.map((k) => curves[k].length));
       const hmax = Math.max(...names.flatMap((k) => curves[k])) * 1.05;
       const xs = (i) => m.l + (i / n) * W, ys = (v) => m.t + H - (v / hmax) * H;
-      axes(s.svg, { x: m.l, y: m.t, w: W, h: H, xs, ys, xticks: [0, 25, 50, 75, 100].filter((t) => t <= n), yticks: [0, +(hmax / 2).toFixed(2), +hmax.toFixed(2)], xlabel: 'trial', ylabel: 'hypervolume of the front so far' });
+      axes(s.svg, { x: m.l, y: m.t, w: W, h: H, xs, ys, xticks: [0, 25, 50, 75, 100].filter((t) => t <= n), yticks: niceTicks(hmax, 4), xlabel: 'trial', ylabel: 'hypervolume of the front so far' });
       el('rect', { x: xs(0), y: m.t, width: xs(30) - xs(0), height: H, fill: '#f1f0ec' }, s.svg);
       el('text', { x: xs(15), y: m.t + 16, 'text-anchor': 'middle', 'font-size': 10.5, fill: C.faint, 'letter-spacing': '.06em' }, s.svg).textContent = 'RANDOM START';
       for (const k of names) {

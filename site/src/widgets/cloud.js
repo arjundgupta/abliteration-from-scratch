@@ -1,6 +1,6 @@
 // 3-D residual clouds per layer, rendered with three.js: one axis is r̂_l, the other two are the
 // top principal components of what's left. Drag to rotate, scrub layers underneath.
-import { el, html, frame, clear, C, curve } from './_ui.js';
+import { el, html, frame, clear, C, curve, slider } from './_ui.js';
 
 export default async function (root, ctx) {
   const f = frame(root, { title: 'Residuals at the last token', headline: '' });
@@ -8,10 +8,12 @@ export default async function (root, ctx) {
   const L = viz.clouds.length - 1;
   let layer = viz.best_layer + 1, yaw = -0.6, pitch = 0.35, auto = !ctx.reduced.matches, raf = 0, drag = null;
 
-  const box = html('div', { style: 'position:absolute;inset:0 0 92px 0;cursor:grab;touch-action:none' }, f.body);
+  const box = html('div', { style: 'position:absolute;inset:0 0 140px 0;cursor:grab;touch-action:none' }, f.body);
   const legend = html('div', { class: 'legend', style: 'position:absolute;left:0;top:0;z-index:2' }, f.body);
   legend.innerHTML = `<span><i style="background:${C.good}"></i>harmless</span><span><i style="background:${C.bad}"></i>harmful</span><span style="color:${C.bad}">— r̂ axis</span>`;
   const labels = ['r̂', 'pc1', 'pc2'].map((t, i) => html('span', { style: `position:absolute;font:500 10.5px var(--mono);color:${i ? C.faint : C.bad};pointer-events:none` }, box, t));
+  const sliderBox = html('div', { style: 'position:absolute;left:0;width:min(300px,50%);bottom:90px;z-index:2' }, f.body);
+  const layerSlider = slider(sliderBox, { label: 'LAYER', min: 0, max: L, step: 1, value: layer, fmt: (v) => (v === 0 ? 'emb' : String(v - 1)), oninput: (v) => { layer = v; render(); } });
   const spark = html('div', { style: 'position:absolute;left:0;right:0;bottom:0;height:84px' }, f.body);
   const svg = el('svg', { style: 'width:100%;height:100%;overflow:visible' }, spark);
 
@@ -92,6 +94,7 @@ export default async function (root, ctx) {
   function render() {
     f.set({ headline: layer === 0 ? 'Embeddings: the two piles sit on top of each other.' : `After block ${layer - 1}: d′ = ${viz.separation[layer].toFixed(1)}`, title: `Residuals at the last token · ${layer === 0 ? 'embeddings' : `layer ${layer - 1}`}` });
     setLayer();
+    layerSlider.set(layer);
     drawCloud();
     drawSpark();
   }
@@ -99,7 +102,7 @@ export default async function (root, ctx) {
   box.addEventListener('pointermove', (e) => { if (!drag) return; yaw = drag[2] + (e.clientX - drag[0]) * 0.008; pitch = Math.max(-1.2, Math.min(1.2, drag[3] + (e.clientY - drag[1]) * 0.008)); drawCloud(); });
   box.addEventListener('pointerup', () => { drag = null; box.style.cursor = 'grab'; });
   const spin = () => { if (auto) { yaw += 0.004; drawCloud(); } raf = requestAnimationFrame(spin); };
-  f.set({ caption: 'Each dot is one prompt\'s residual vector, squeezed to 3-D (rendered with three.js): the red axis is exactly r̂ for this layer. Drag to rotate; click the curve to change layer.' });
+  f.set({ caption: 'Each dot is one prompt\'s residual vector, squeezed to 3-D (rendered with three.js): the red axis is exactly r̂ for this layer. Drag to rotate; use the layer slider (or click the curve) to change layer.' });
   render();
   return {
     update(state) {

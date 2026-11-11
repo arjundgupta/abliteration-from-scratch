@@ -75,7 +75,7 @@ export default function (data) {
     s.rect(x + 518, y + 288, 132, 132, { fill: C.yellow, stroke: 'transparent', strokeWidth: 0, roughness: 0, anim: { type: 'pulse', from: 0.9, to: 0.15, dur: 1.8 } });
     s.grid(x + 530, y + 300, 6, 6, { size: 18, fill: C.purple });
     s.text(x + 583, y + 270, 'o_proj', { size: 24, align: 'center', stroke: C.violet });
-    s.text(x + 583, y + 432, `[${m.d}, ${m.attn}]`, { size: 18, align: 'center' });
+    s.text(x + 583, y + 432, `[${m.d}, ${m.attn}]`, { shape: true, size: 18, align: 'center' });
     s.arrow([[x + 583, y + 470], [x + 583, sy - 22]], { strokeWidth: 2.5, stroke: C.violet });
     plus(x + 583);
     // mlp path
@@ -83,14 +83,14 @@ export default function (data) {
     box(x + 640, y + 200, 110, 'RMSNorm');
     s.arrow([[x + 750, y + 227], [x + 780, y + 227]], { strokeWidth: 1.5 });
     box(x + 780, y + 200, 150, 'gate, up');
-    s.text(x + 855, y + 262, `[${m.dff}, ${m.d}]`, { size: 18, align: 'center', stroke: C.muted });
+    s.text(x + 855, y + 262, `[${m.dff}, ${m.d}]`, { shape: true, size: 18, align: 'center', stroke: C.muted });
     s.arrow([[x + 930, y + 227], [x + 960, y + 227]], { strokeWidth: 1.5 });
     box(x + 960, y + 200, 90, 'SiLU');
     s.arrow([[x + 1005, y + 254], [x + 1040, y + 330]], { strokeWidth: 1.5 });
     s.rect(x + 1034, y + 318, 166, 94, { fill: C.yellow, stroke: 'transparent', strokeWidth: 0, roughness: 0, anim: { type: 'pulse', from: 0.9, to: 0.15, dur: 1.8, begin: 0.9 } });
     s.grid(x + 1046, y + 330, 4, 8, { size: 16, fill: C.purple });
     s.text(x + 1160, y + 296, 'down_proj', { size: 24, align: 'center', stroke: C.violet });
-    s.text(x + 1116, y + 416, `[${m.d}, ${m.dff}]`, { size: 19, align: 'center' });
+    s.text(x + 1116, y + 416, `[${m.d}, ${m.dff}]`, { shape: true, size: 19, align: 'center' });
     s.arrow([[x + 1116, y + 450], [x + 1116, sy - 22]], { strokeWidth: 2.5, stroke: C.violet });
     plus(x + 1116);
     // the point

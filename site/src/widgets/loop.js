@@ -39,49 +39,55 @@ export default function (root, ctx) {
     if (!autoplay) return;
     cycleT = setTimeout(() => { show(active >= STEPS.length ? 1 : active + 1); cycle(); }, 2800);
   }
-  let active = 0, tick = 0, timer = 0;
+  let active = 0, tick = 0, timer = 0, wasCompact = null;
   const s = surface(f.body, draw);
   const hist = [];
   for (let i = 0; i < 40; i++) hist.push([Math.random(), Math.random() * Math.random()]);
 
   function draw(w, h) {
     clear(s.svg);
-    const top = 40, bot = h - 180;
-    const colX = [0.12 * w, 0.37 * w, 0.62 * w, 0.84 * w];
+    // phones: no lane legend or floating card (the card text becomes the caption), tighter columns
+    const compact = w < 560;
+    card.style.display = compact ? 'none' : '';
+    head.style.display = compact ? 'none' : 'flex';
+    const top = compact ? 0 : 40, bot = compact ? h - 30 : h - 180;
+    const colX = compact ? [30, 96, 0, 0] : [0.12 * w, 0.37 * w, 0.62 * w, 0.84 * w];
     // prompts grid
-    const cs = Math.min(26, (w * 0.2) / 4.6);
+    const cs = compact ? 9 : Math.min(26, (w * 0.2) / 4.6), gap = compact ? 3 : 4;
+    const gy = compact ? 14 : top + 30;
     for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) {
-      el('rect', { x: colX[0] - 2 * cs + c * (cs + 4), y: top + 30 + r * (cs + 4), width: cs, height: cs, rx: 2, fill: r < 3 ? (active === 1 ? '#bfe3d3' : '#e3efe9') : (active === 1 ? '#f2b8b0' : '#f7e3e0') }, s.svg);
+      el('rect', { x: colX[0] - 2 * cs - 1.5 * gap + c * (cs + gap), y: gy + r * (cs + gap), width: cs, height: cs, rx: 2, fill: r < 3 ? (active === 1 ? '#bfe3d3' : '#e3efe9') : (active === 1 ? '#f2b8b0' : '#f7e3e0') }, s.svg);
     }
-    el('text', { x: colX[0], y: top + 30 + 6 * (cs + 4) + 18, 'text-anchor': 'middle', 'font-size': 10.5, fill: C.faint }, s.svg).textContent = '400 GOOD · 400 BAD';
+    el('text', { x: colX[0], y: gy + 6 * (cs + gap) + (compact ? 12 : 18), 'text-anchor': 'middle', 'font-size': compact ? 9.5 : 10.5, fill: C.faint }, s.svg).textContent = compact ? '400 + 400' : '400 GOOD · 400 BAD';
     // loop line
-    const ys = [top + 50, top + 50 + (bot - top - 50) * 0.25, top + 50 + (bot - top - 50) * 0.5, top + 50 + (bot - top - 50) * 0.75, bot];
-    const lx = colX[1];
-    el('path', { d: `M${lx},${ys[1]} L${lx},${ys[4]} M${lx},${ys[4]} L${lx - 70},${ys[4]} L${lx - 70},${ys[1]} L${lx - 12},${ys[1]}`, stroke: C.resid, 'stroke-width': 2.4, fill: 'none' }, s.svg);
+    const ys = compact ? [0, 1, 2, 3, 4].map((i) => 24 + (i * (bot - 24)) / 4) : [top + 50, top + 50 + (bot - top - 50) * 0.25, top + 50 + (bot - top - 50) * 0.5, top + 50 + (bot - top - 50) * 0.75, bot];
+    const lx = colX[1], back = compact ? 26 : 70;
+    const sx = compact ? Math.round(w * 0.75) : colX[3] - 50, sw = w - sx - 4;
+    el('path', { d: `M${lx},${ys[1]} L${lx},${ys[4]} M${lx},${ys[4]} L${lx - back},${ys[4]} L${lx - back},${ys[1]} L${lx - 12},${ys[1]}`, stroke: C.resid, 'stroke-width': 2.4, fill: 'none' }, s.svg);
     el('path', { d: `M${lx - 20},${ys[1] - 6} L${lx - 12},${ys[1]} L${lx - 20},${ys[1] + 6}`, stroke: C.resid, 'stroke-width': 2.4, fill: 'none' }, s.svg);
     el('line', { x1: colX[0] + 2 * cs + 10, x2: lx, y1: ys[0], y2: ys[0], stroke: active === 1 ? C.bad : '#e1dfd9', 'stroke-width': 2.4 }, s.svg);
     STEPS.forEach((st, i) => {
       const y = ys[i];
       const on = active === st.n || active === 0;
+      const endX = compact ? sx - 10 : colX[2] + 60;
       // horizontal call line
-      el('line', { x1: lx, x2: colX[3] - 60, y1: y, y2: y, stroke: active === st.n ? C.resid : '#e1dfd9', 'stroke-width': active === st.n ? 2.4 : 1.4 }, s.svg);
-      el('text', { x: colX[2] + 40, y: y - 8, 'text-anchor': 'end', 'font-size': 12.5, fill: active === st.n ? C.resid : C.secondary }, s.svg).textContent = st.call;
+      el('line', { x1: lx, x2: compact ? endX : colX[3] - 60, y1: y, y2: y, stroke: active === st.n ? C.resid : '#e1dfd9', 'stroke-width': active === st.n ? 2.4 : 1.4 }, s.svg);
+      el('text', compact ? { x: lx + 44, y: y - 7, 'font-size': 10, fill: active === st.n ? C.resid : C.secondary } : { x: colX[2] + 40, y: y - 8, 'text-anchor': 'end', 'font-size': 12.5, fill: active === st.n ? C.resid : C.secondary }, s.svg).textContent = st.call;
       // node
       el('circle', { cx: lx, cy: y, r: active === st.n ? 10 : 7, fill: active === st.n ? '#fff' : C.resid, stroke: C.resid, 'stroke-width': 2.4 }, s.svg);
       if (active === st.n) el('circle', { cx: lx, cy: y, r: 5, fill: C.resid }, s.svg);
       // numbered marker
-      const bx = lx + 44;
-      el('circle', { cx: bx, cy: y, r: 12, fill: active === st.n ? C.ink : '#fff', stroke: active === st.n ? C.ink : '#d9d7d1', 'stroke-width': 1.4 }, s.svg);
+      const bx = lx + (compact ? 30 : 44);
+      el('circle', { cx: bx, cy: y, r: compact ? 10 : 12, fill: active === st.n ? C.ink : '#fff', stroke: active === st.n ? C.ink : '#d9d7d1', 'stroke-width': 1.4 }, s.svg);
       el('text', { x: bx, y: y + 4, 'text-anchor': 'middle', 'font-size': 11.5, fill: active === st.n ? '#fff' : C.secondary, 'font-weight': 600 }, s.svg).textContent = st.n;
       // endpoint dot on the call lane
-      el('circle', { cx: colX[2] + 60, cy: y, r: 6, fill: on && active === st.n ? C.good : '#fff', stroke: C.good, 'stroke-width': 2 }, s.svg);
+      el('circle', { cx: endX, cy: y, r: 6, fill: on && active === st.n ? C.good : '#fff', stroke: C.good, 'stroke-width': 2 }, s.svg);
     });
     // state column: model weights, scorer, history
-    const sx = colX[3] - 50, sw = w - sx - 4;
     const lab = (y, t) => { el('text', { x: sx, y: y - 8, 'font-size': 11, fill: C.secondary }, s.svg).textContent = t; };
     lab(ys[0], 'Directions');
     for (let i = 0; i < 12; i++) el('rect', { x: sx + i * (sw / 12), y: ys[0] - 2, width: sw / 12 - 3, height: 16, rx: 2, fill: active === 1 ? (i > 5 && i < 10 ? C.bad : C.badSoft) : '#ecebe7' }, s.svg);
-    lab(ys[2], 'Model + adapters');
+    lab(ys[2], compact ? 'Adapters' : 'Model + adapters');
     for (let i = 0; i < 12; i++) el('rect', { x: sx + i * (sw / 12), y: ys[2] - 2, width: sw / 12 - 3, height: 22, rx: 2, fill: active === 3 && i > 3 && i < 11 ? C.weight : '#ecebe7', opacity: active === 3 ? 0.35 + 0.6 * Math.max(0, 1 - Math.abs(i - 8) / 5) : 1 }, s.svg);
     lab(ys[3], 'Scores');
     [0.9, 0.06].forEach((v, i) => el('rect', { x: sx, y: ys[3] + i * 14 - 2, width: Math.max(4, v * sw), height: 10, rx: 2, fill: active === 4 ? (i ? C.resid : C.bad) : '#ecebe7' }, s.svg));
@@ -98,6 +104,8 @@ export default function (root, ctx) {
       el('circle', { cx: lx, cy: y, r: 5, fill: '#fff', stroke: C.resid, 'stroke-width': 2 }, s.svg);
     }
     card.textContent = active ? STEPS[active - 1].text : 'Step 1 happens once. Steps 2 to 5 repeat for every trial, 100 times.';
+    if (compact !== wasCompact || compact) f.set({ caption: compact ? card.textContent : '' });
+    wasCompact = compact;
   }
 
   return {

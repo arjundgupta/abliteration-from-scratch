@@ -39,16 +39,21 @@ export default function (data) {
     const sorted = ys.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
     const nGood = 2;
     const good = new Set(sorted.slice(0, nGood).map((p) => p[1]));
-    // left: sorted bars
+    // left: the history as a row of cells, sorted by score; cell size = score (B1 style), split by the γ line
     s.text(x + 60, y + 130, 'trials, sorted by score (lower is better)', { size: 20, stroke: C.muted });
+    s.text(x + 60, y + 158, 'cell size = score', { size: 18, stroke: C.muted });
+    const cy0 = y + 330;
     sorted.forEach(([v, i], k) => {
-      const bx = x + 60 + k * 26;
-      s.rect(bx, y + 470 - v * 280, 18, v * 280, { fill: good.has(i) ? C.green : C.grey, strokeWidth: 1.1, roughness: 0.5, round: false });
+      const sz = 10 + v * 24, cx = x + 74 + k * 28;
+      s.rect(cx - sz / 2, cy0 - sz / 2, sz, sz, { fill: good.has(i) ? C.green : C.grey, stroke: good.has(i) ? '#2f9e44' : C.ink, strokeWidth: 1.2, roughness: 0.6, angle: -0.42 });
     });
-    s.line([[x + 60 + nGood * 26 - 4, y + 160], [x + 60 + nGood * 26 - 4, y + 490]], { stroke: C.red, strokeWidth: 3, strokeStyle: 'dashed' });
-    s.text(x + 60 + nGood * 26 + 6, y + 160, 'γ = 10%', { size: 22, stroke: C.red });
-    s.text(x + 60, y + 500, 'good', { size: 20, stroke: '#2f9e44' });
-    s.text(x + 180, y + 500, 'bad (everything else)', { size: 20, stroke: C.muted });
+    const gx = x + 74 + nGood * 28 - 14;
+    s.line([[gx, y + 230], [gx, y + 430]], { stroke: C.red, strokeWidth: 3, strokeStyle: 'dashed' });
+    s.text(gx + 8, y + 214, 'γ = 10%: the split', { size: 22, stroke: C.red });
+    s.bracket(x + 60, gx - 4, y + 400, '', { h: -10 });
+    s.text(x + 56, y + 440, 'good', { size: 20, stroke: '#2f9e44' });
+    s.text(gx + 16, y + 440, 'bad (everything else)', { size: 20, stroke: C.muted });
+    s.text(x + 60, y + 500, '×n trials: the split moves as the history grows', { size: 19, stroke: C.muted });
     // right: where they are in x
     const ax = x + 660, ay = y + 400, aw = 520;
     s.arrow([[ax, ay], [ax + aw, ay]], { strokeWidth: 2 });

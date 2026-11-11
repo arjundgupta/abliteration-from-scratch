@@ -1,5 +1,5 @@
 // The two scores, made concrete for the edit we end up choosing.
-import { el, html, frame, surface, clear, C, axes } from './_ui.js';
+import { niceTicks, el, html, frame, surface, clear, C, axes } from './_ui.js';
 
 export default async function (root, ctx) {
   const f = frame(root, { title: '', headline: '' });
@@ -31,30 +31,32 @@ export default async function (root, ctx) {
       grid(g, size + 80, 70, size, chosen.f ?? '0'.repeat(100), `Edited (trial ${chosen.t})`, anim);
       return;
     }
-    // KL histogram, log-spaced bins
-    const kl = viz.kl_per_prompt.map((v) => Math.max(v, 1e-5));
-    const lo = Math.floor(Math.log10(Math.min(...kl)) * 2) / 2 - 0.25, hi = Math.ceil(Math.log10(Math.max(...kl)) * 2) / 2;
-    const nb = 22, bins = Array(nb).fill(0);
-    for (const v of kl) bins[Math.min(nb - 1, Math.floor(((Math.log10(v) - lo) / (hi - lo)) * nb))] += 1;
-    const m = { l: 40, r: 10, t: 30, b: 50 };
+    // KL per prompt, sorted largest first: the heavy tail is the left edge
+    const kl = [...viz.kl_per_prompt].sort((a, b) => b - a);
+    const m = { l: 44, r: 10, t: 30, b: 46 };
     const W = w - m.l - m.r, H = h - m.t - m.b;
-    const xs = (v) => m.l + ((v - lo) / (hi - lo)) * W, ys = (v) => m.t + H - (v / Math.max(...bins)) * H;
-    axes(g, { x: m.l, y: m.t, w: W, h: H, xs, ys, xticks: [-5, -4, -3, -2, -1, 0].filter((t) => t <= hi && t >= lo), yticks: [0, Math.max(...bins)], xfmt: (t) => `1e${t}`, xlabel: 'KL for one prompt (log)', ylabel: 'prompts' });
-    bins.forEach((c, i) => { if (c) el('rect', { x: xs(lo + (i / nb) * (hi - lo)) + 1, y: ys(c), width: W / nb - 2, height: m.t + H - ys(c), fill: C.resid, opacity: 0.75, class: anim ? 'grow' : null, style: anim ? `animation-delay:${i * 30}ms` : null }, g); });
+    const top = Math.max(...kl) * 1.08;
+    const bw = W / kl.length;
+    const xs = (i) => m.l + i * bw, ys = (v) => m.t + H - (v / top) * H;
+    const ticks = niceTicks(top, 4);
+    axes(g, { x: m.l, y: m.t, w: W, h: H, xs: (i) => xs(i) + bw / 2, ys, xticks: [0, 24, 49, 74, 99], xfmt: (t) => `#${t + 1}`, yticks: ticks, xlabel: 'harmless prompts, sorted by KL', ylabel: 'KL for that prompt' });
+    kl.forEach((v, i) => el('rect', { x: xs(i) + 0.6, y: ys(v), width: Math.max(1, bw - 1.2), height: m.t + H - ys(v), fill: i < 5 ? C.bad : C.resid, opacity: i < 5 ? 0.9 : 0.7, class: anim ? 'grow' : null, style: anim ? `animation-delay:${i * 8}ms` : null }, g));
     const mean = kl.reduce((a, b) => a + b, 0) / kl.length;
     const srt = [...kl].sort((a, b) => a - b), mid = Math.floor(srt.length / 2);
     const med = srt.length % 2 ? srt[mid] : (srt[mid - 1] + srt[mid]) / 2;
+    const top5 = kl.slice(0, 5).reduce((a, b) => a + b, 0) / kl.reduce((a, b) => a + b, 0);
     for (const [v, lab, col] of [[mean, `mean ${mean.toFixed(3)}`, C.bad], [med, `median ${med.toFixed(3)}`, C.ink]]) {
-      el('line', { x1: xs(Math.log10(v)), x2: xs(Math.log10(v)), y1: m.t - 6, y2: m.t + H, stroke: col, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, g);
-      el('text', { x: xs(Math.log10(v)) + 6, y: m.t + (col === C.bad ? 4 : 20), 'font-size': 11.5, fill: col, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, g).textContent = lab;
+      el('line', { x1: m.l, x2: m.l + W, y1: ys(v), y2: ys(v), stroke: col, 'stroke-width': 1.3, 'stroke-dasharray': '4 3' }, g);
+      el('text', { x: m.l + W - 4, y: ys(v) - 6, 'text-anchor': 'end', 'font-size': 11.5, fill: col, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, g).textContent = lab;
     }
+    el('text', { x: xs(5) + 8, y: ys(kl[0]) + 14, 'font-size': 11.5, fill: C.bad, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, g).textContent = `← the 5 worst prompts: ${Math.round(top5 * 100)}% of the total`;
   }
 
   function set(m) {
     mode = m;
     animate = !ctx.reduced.matches;
     if (m === 'refusals') f.set({ title: '100 held-out harmful prompts · labels only', headline: 'Refusals: count the "no"s.', caption: 'Red squares contain a refusal marker within the first 100 greedy tokens. We show labels, never the answers.' });
-    else f.set({ title: `KL per harmless prompt · trial ${chosen.t}`, headline: 'KL: most prompts barely move; a few move a lot.', caption: 'KL(original ‖ edited) on the first token of 100 harmless prompts. The mean, which is what the optimizer sees, is dragged up by a handful of prompts.' });
+    else f.set({ title: `KL per harmless prompt · trial ${chosen.t} · re-measured`, headline: 'KL: most prompts barely move; a few move a lot.', caption: 'KL(original ‖ edited) on the first token of each of 100 harmless prompts, sorted. The mean, which is all the optimizer sees, is dragged up by a handful of prompts (red).' });
     s.redraw();
   }
   set('refusals');

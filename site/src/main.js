@@ -244,6 +244,10 @@ async function activate(i) {
     const nextCh = [...document.querySelectorAll('.contents-menu a')].map((x) => steps.findIndex((s) => s.id === x.dataset.step)).filter((t) => t > target)[0] ?? steps.length;
     a.toggleAttribute('aria-current', i >= target && i < nextCh);
   }
+  for (const t of document.querySelectorAll('.chapter-tab')) {
+    const on = t.dataset.chapter === step.chapter;
+    if (on !== t.hasAttribute('aria-current')) { t.toggleAttribute('aria-current', on); if (on) t.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduced.matches ? 'auto' : 'smooth' }); }
+  }
   if (!first) history.replaceState(null, '', `#${step.id}`);
   const layer = getLayer(step.scene);
   if (layer !== activeLayer) {
@@ -333,6 +337,12 @@ menu.addEventListener('click', (e) => {
   go(steps.findIndex((s) => s.id === a.dataset.step));
 });
 document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('.contents-menu, .contents-btn')) closeMenu(); });
+document.getElementById('chapter-tabs').addEventListener('click', (e) => {
+  const a = e.target.closest('a.chapter-tab');
+  if (!a) return;
+  e.preventDefault();
+  go(steps.findIndex((s) => s.id === a.dataset.step));
+});
 reader.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]');
   if (!a) return;
