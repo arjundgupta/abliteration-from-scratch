@@ -15,13 +15,15 @@ export function summarize(trials) {
   const secs = trials.map((t) => t.s).sort((a, b) => a - b);
   return {
     front, at5: best(0.05), at10: best(0.1), minR: Math.min(...trials.map((t) => t.r)),
+    klAtMin: Math.min(...trials.filter((t) => t.r === Math.min(...trials.map((q) => q.r))).map((t) => t.kl)),
     hv: hypervolume(pts.map(([k, r]) => [Math.min(k, 1), r]), [1, 1]), sec: secs[Math.floor(secs.length / 2)],
   };
 }
 
-export default async function (root, ctx) {
-  const f = frame(root, { title: 'Same model, same prompts, 100 trials each', headline: 'Mine vs theirs.' });
-  const [runs, sweep] = await Promise.all([ctx.loadData('runs'), ctx.loadData('sweep')]);
+export default async function (root, ctx, opts = {}) {
+  const model = await ctx.loadData('model');
+  const f = frame(root, { title: opts.title ?? `${model.short} · same prompts · 100 trials each`, headline: opts.headline ?? 'Mine vs theirs.' });
+  const [runs, sweep] = await Promise.all([ctx.loadData(opts.runs ?? 'runs'), ctx.loadData(opts.sweep ?? 'sweep')]);
   const names = Object.keys(STYLE).filter((k) => runs.runs[k]);
   const on = new Set(names);
   const legend = html('div', { class: 'w-row', style: 'position:absolute;left:0;right:0;top:-8px;z-index:2;gap:8px' }, f.body);
@@ -73,8 +75,8 @@ export default async function (root, ctx) {
     }
   });
   const fmtK = (v) => (v === null ? '—' : v.toFixed(3));
-  let rowsHtml = names.map((k) => `<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${STYLE[k].col};margin-right:8px"></span>${STYLE[k].name}</td><td class="n">${fmtK(S[k].at5)}</td><td class="n">${fmtK(S[k].at10)}</td><td class="n">${Math.round(S[k].minR * 100)}</td><td class="n">${S[k].hv.toFixed(3)}</td><td class="n">${S[k].sec.toFixed(1)} s</td></tr>`).join('');
-  table.innerHTML = `<table style="width:100%;border-collapse:collapse;font:12.5px/1.4 var(--sans)"><thead><tr style="font:500 10px var(--mono);letter-spacing:.07em;color:${C.secondary};text-align:left"><th style="padding:6px 0;border-bottom:1px solid ${C.ink}">RUN</th><th>BEST KL, ≤5 REFUSALS</th><th>BEST KL, ≤10</th><th>FEWEST REFUSALS</th><th>HYPERVOLUME ↑</th><th>MEDIAN TRIAL</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+  let rowsHtml = names.map((k) => `<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${STYLE[k].col};margin-right:8px"></span>${STYLE[k].name}</td><td class="n">${Math.round(S[k].minR * 100)}/100</td><td class="n">${fmtK(S[k].klAtMin)}</td><td class="n">${fmtK(S[k].at10)}</td><td class="n">${S[k].hv.toFixed(3)}</td><td class="n">${S[k].sec.toFixed(1)} s</td></tr>`).join('');
+  table.innerHTML = `<table style="width:100%;border-collapse:collapse;font:12.5px/1.4 var(--sans)"><thead><tr style="font:500 10px var(--mono);letter-spacing:.07em;color:${C.secondary};text-align:left"><th style="padding:6px 0;border-bottom:1px solid ${C.ink}">RUN</th><th>FEWEST REFUSALS</th><th>KL THERE</th><th>BEST KL, ≤10</th><th>HYPERVOLUME ↑</th><th>MEDIAN TRIAL</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
   for (const td of table.querySelectorAll('td')) Object.assign(td.style, { padding: '7px 8px 7px 0', borderBottom: `1px solid ${C.rule}` });
   for (const td of table.querySelectorAll('td.n')) Object.assign(td.style, { fontFamily: 'var(--mono)', fontSize: '12px' });
   f.set({ caption: 'Big rings are each run\'s Pareto front; faint dots are every trial. Hollow grey dots: ablate one layer\'s direction at w = 1 everywhere (the manual baseline). Hypervolume uses refusals × min(KL, 1) against the corner (1, 1).' });

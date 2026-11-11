@@ -10,9 +10,9 @@ $$
 \text{logits} = W_U\,(\gamma \odot \hat r_\ell)
 $$
 
-The answer changes with depth, and it's one of my favourite results in this project. Around layers 15 to 19, where ablation works best, $\hat r$ reads out as a **judgment**: *unethical*, *illegal*, *prohibited*, and the same words in Chinese (*禁止*, *违法*; Qwen is bilingual). From layer 22 up it reads as a **response**: *sorry*, *Sorry*, *apologize*, *抱歉*.
+The answer changes with depth, and it's one of my favourite results in this project. Around blocks 15 to 20, where the directions that work live, $\hat r$ reads out as a **judgment**: *illegal*, *unethical*, *Unsafe*, and the same ideas in Chinese (Qwen is bilingual): *违法* (illegal), *禁止* (prohibited), *严厉打击* (crack down). Around block 24 it becomes a **verdict**: *cannot*, *不允许* (not allowed), *不能* (can't). From block 32 up it is simply the **first word of a refusal**: *I*, *我* (I), *我不* (I don't).
 
-Use the slider to watch it turn from "this is wrong" into "I'm sorry".
+Use the slider to watch it turn from "this is wrong" into "I can't".
 
 @step tokens scene=widget:interp state=tokens
 
@@ -24,9 +24,9 @@ Every token has some alignment with $\hat r$, even in the harmless prompt. On th
 
 @step layers scene=widget:interp state=layers
 
-## One direction, or twenty-eight?
+## One direction, or {{m.L}}?
 
-Cosine similarity between every pair of layers' directions. Neighbours agree (layers 17 and 18: cosine 0.78), but layers ten apart barely do (17 and 27: 0.32; 17 and 10: 0.20). The direction drifts as it moves up the network.
+Cosine similarity between every pair of layers' directions. Neighbours agree (blocks 15 and 16: cosine 0.68), but blocks ten apart barely do (15 and 25: 0.19; 15 and 5: 0.14). The direction drifts as it moves up the network.
 
 Two consequences. First, "which layer's direction" is a real choice, not a technicality. Second, interpolating between neighbouring layers, which is what Heretic's fractional `direction_index` does, produces a sensible direction rather than an average of unrelated ones.^[Recent work argues refusal lives in a small multi-dimensional cone rather than on one line (Wollschläger et al., 2025). Heretic's newer ARA method sidesteps the question by not using directions at all; see the last chapter.]
 
@@ -36,4 +36,4 @@ Two consequences. First, "which layer's direction" is a real choice, not a techn
 
 If removing $\hat r$ stops refusals, *adding* it should cause them. Arditi et al. call this activation addition: add the raw difference of means at one layer, at every position, and generate.
 
-On harmless prompts the steered model refuses to write poems about autumn and to name a golden retriever. These responses are shown in full: it's a model being overly cautious about harmless requests. It is the cleanest evidence that the direction we found is causal, not just correlated.
+Adding 1.5 times the difference of means at block 15 makes {{m.short}} refuse 82% of harmless prompts. It won't name a golden retriever or give three tips for staying focused, it declines to boil an egg because that "can be dangerous", and it decides Australia doesn't have a capital. These responses are shown in full: they are a model being absurdly cautious about harmless requests. It is the cleanest evidence that the direction we found is causal, not just correlated.

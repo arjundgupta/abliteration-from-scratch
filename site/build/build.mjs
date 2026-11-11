@@ -88,7 +88,7 @@ const steps = [];
 for (const file of fs.readdirSync(rel('content')).filter((f) => f.endsWith('.md')).sort()) {
   const src = fs.readFileSync(rel('content', file), 'utf8');
   let cur = null;
-  const fill = (text) => text.replace(/\{\{capability_table\}\}/g, () => {
+  const fill = (text) => text.replace(/\{\{m\.(\w+)\}\}/g, (_, k) => String(data.model?.[k] ?? `?${k}`)).replace(/\{\{capability_table\}\}/g, () => {
     const c = data.capability;
     if (!c) return '*Capability results pending.*';
     const pct = (v) => `${(v * 100).toFixed(1)}%`;
@@ -145,6 +145,12 @@ fs.writeFileSync(path.join(DIST, 'fonts.css'), fontCss);
 copy(path.join(NM, 'katex/dist/katex.min.css'), path.join(DIST, 'katex/katex.min.css'));
 copyDir(path.join(NM, 'katex/dist/fonts'), path.join(DIST, 'katex/fonts'));
 copyDir(rel('src'), path.join(DIST, 'assets'));
+// D3 (scales, curve generators) and three.js (the 3-D residual cloud), bundled and tree-shaken.
+{
+  const esbuild = await import('esbuild');
+  for (const [entry, out] of [['vendor-d3.js', 'd3.js'], ['vendor-three.js', 'three.js']])
+    await esbuild.build({ entryPoints: [rel('build', entry)], bundle: true, format: 'esm', minify: true, outfile: path.join(DIST, 'assets', out), logLevel: 'error' });
+}
 
 // ---------------------------------------------------------------- the code, bundled (so "Code for this post" needs no external host)
 {

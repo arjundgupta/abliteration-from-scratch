@@ -4,10 +4,10 @@
 
 ## An expensive black box
 
-From the optimizer's point of view, a trial is a function $f(x) \to (\text{refusals}, \text{KL})$ that takes half a minute, has no gradient (generation and keyword matching aren't differentiable), returns noisy and discrete values, and returns two of them.
+From the optimizer's point of view, a trial is a function $f(x) \to (\text{refusals}, \text{KL})$ that takes {{m.trial_s}} seconds even on an H100, has no gradient (generation and keyword matching aren't differentiable), returns noisy and discrete values, and returns two of them.
 
 ::: drawing
-Ten numbers go into the dark box; two come out, 22 seconds later.
+Ten numbers go into the dark box; two come out, {{m.trial_s}} seconds later.
 :::
 
 Bayesian optimization handles exactly this situation: keep a cheap model of where good results come from, fit it to every finished trial, and use it to choose the next point. The classic version models $p(y \mid x)$ with a Gaussian process. TPE flips it around.

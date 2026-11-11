@@ -1,6 +1,7 @@
 import { Scene, C, at, PW, PH, vec } from './_kit.mjs';
 
-export default function () {
+export default function (data) {
+  const m = data.model;
   const s = new Scene('ablate');
 
   // ---------------------------------------------------------------- 1. hook
@@ -41,7 +42,7 @@ export default function () {
     s.text(x + 150, gy + 175, 'I - r̂r̂ᵀ', { size: 24 });
     s.text(x + 515, gy + 75, '@', { size: 34 });
     s.grid(x + 560, gy + 20, 7, 11, { size: 20, fill: C.purple });
-    s.text(x + 600, gy + 175, 'W  [1536, k]', { size: 24 });
+    s.text(x + 600, gy + 175, `W  [${m.d}, k]`, { size: 24 });
     s.text(x + 805, gy + 75, '=', { size: 40 });
     s.grid(x + 850, gy + 20, 7, 11, { size: 20, fill: (i, j) => C.purple, fills: () => '#e5dbff' });
     s.text(x + 900, gy + 175, "W'  same shape", { size: 24 });
@@ -61,14 +62,14 @@ export default function () {
     s.mathBox(x + 60, y + 130, 560, 110);
     s.lines(x + 84, y + 148, ["W' = W - w r̂ (r̂ᵀW) = W + B A", 'B = -w r̂   A = r̂ᵀW'], { size: 26 });
     s.vec(x + 120, y + 290, 10, { size: 22, fill: C.roseFill });
-    s.text(x + 90, y + 530, 'B: [1536, 1]', { size: 22 });
+    s.text(x + 90, y + 530, `B: [${m.d}, 1]`, { size: 22 });
     s.text(x + 190, y + 380, '@', { size: 34 });
     s.vec(x + 240, y + 390, 14, { horizontal: true, size: 22, fill: C.purple, anim: { type: 'slide', dx: 0, dy: -40, dur: 4.5 } });
     s.text(x + 250, y + 430, 'A: [1, k]', { size: 22 });
     s.fatArrow(x + 600, y + 400, x + 700, y + 400);
     s.grid(x + 730, y + 290, 10, 14, { size: 22, fill: C.white, fills: (i, j) => ['#f3f0ff', '#e5dbff', '#d0bfff'][(i + j) % 3], anim: { type: 'slide', dx: -50, dy: 0, dur: 4.5, begin: 0.4 } });
     s.text(x + 760, y + 530, 'outer product = rank-1 update', { size: 21 });
-    s.text(x + 60, y + 590, 'Keep (B, A) as an adapter: y = Wx + B(Ax). 1536 + k numbers instead of 1536 x k.', { size: 21 });
+    s.text(x + 60, y + 590, `Keep (B, A) as an adapter: y = Wx + B(Ax). ${m.d} + k numbers instead of ${m.d} x k.`, { size: 21 });
     s.text(x + 60, y + 625, 'Next trial? Delete the adapters. Heretic v1 reloaded the whole model instead.', { size: 21, stroke: C.red });
   }
 

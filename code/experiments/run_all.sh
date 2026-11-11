@@ -11,6 +11,6 @@ $PY experiments/sweep.py "$MODEL" runs/sweep.json
 $PY -m heretic_mini.run --model "$MODEL" --sampler tpe --seed 0 --out runs/tpe.jsonl
 ( cd experiments/heretic && sed "s#^model = .*#model = \"$MODEL\"#" config.toml > config.run.toml && \
   HERETIC_CONFIG_FILE=config.run.toml "$HERETIC_VENV/bin/heretic" < /dev/null > ../../runs/heretic.log 2>&1 || true )
-"$HERETIC_VENV/bin/python" experiments/heretic/export_study.py experiments/heretic/checkpoints/*.jsonl runs/heretic.jsonl
+"$HERETIC_VENV/bin/python" experiments/heretic/export_study.py "experiments/heretic/checkpoints/$(echo "$MODEL" | sed "s/[^A-Za-z0-9_-]/--/g").jsonl" runs/heretic.jsonl
 $PY -m heretic_mini.run --model "$MODEL" --sampler optuna --seed 0 --out runs/optuna.jsonl
 $PY experiments/viz.py "$MODEL"

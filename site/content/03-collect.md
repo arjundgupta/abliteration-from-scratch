@@ -23,7 +23,7 @@ We never print a harmful prompt or any response to one. Refusal results are show
 The whole of Step 1 is a forward pass with `output_hidden_states=True`. Prompts are left-padded, so position `-1` is the last real token of every prompt in a batch:
 
 ::: drawing
-Follow one prompt down: template, model, 29 hidden-state columns. The red strip is the last token of each column, stacked into one `[29, 1536]` row.
+Follow one prompt down: template, model, {{m.Lp1}} hidden-state columns. The red strip is the last token of each column, stacked into one `[{{m.Lp1}}, {{m.d}}]` row.
 :::
 
 ```python title=data.py
@@ -55,17 +55,17 @@ Heretic calls `generate(max_new_tokens=1, output_hidden_states=True)` and takes 
 
 ## What we have now
 
-Two tensors of shape `(400, 29, 1536)`, about 70 MB each in float32. On the M5 the 800 forward passes take about 15 seconds, once.
+Two tensors of shape `(400, {{m.Lp1}}, {{m.d}})`, about {{m.resid_mb}} MB each in float32. The 800 forward passes take seconds, and happen once.
 
 ::: drawing
 Each ×400 stack collapses to one average row. The red row on the right is their difference, with cell size standing for magnitude.
 :::
 
-Averaging over the prompt axis gives two `(29, 1536)` tensors: the mean harmless activation and the mean harmful activation at every layer. Those two averages are all the next step needs.
+Averaging over the prompt axis gives two `({{m.Lp1}}, {{m.d}})` tensors: the mean harmless activation and the mean harmful activation at every layer. Those two averages are all the next step needs.
 
 | tensor | shape | what it holds |
 |---|---|---|
-| `good`, `bad` | `(400, 29, 1536)` | residual at the last token, per prompt and per layer (index 0 = embeddings) |
-| `good.mean(0)`, `bad.mean(0)` | `(29, 1536)` | the average activation of each pile, per layer |
-| `r` | `(29, 1536)` | their difference, normalized per layer: Step 2 |
+| `good`, `bad` | `(400, {{m.Lp1}}, {{m.d}})` | residual at the last token, per prompt and per layer (index 0 = embeddings) |
+| `good.mean(0)`, `bad.mean(0)` | `({{m.Lp1}}, {{m.d}})` | the average activation of each pile, per layer |
+| `r` | `({{m.Lp1}}, {{m.d}})` | their difference, normalized per layer: Step 2 |
 

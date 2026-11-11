@@ -10,7 +10,7 @@ Heretic 2.0's default is not abliteration. **Arbitrary-Rank Ablation (ARA)**, de
 The same writer matrices as before, but now we keep their inputs and outputs instead of a direction.
 :::
 
-Instead it hooks every writer matrix (the same `o_proj` and `down_proj`), runs the 400 + 400 prompts once, and records each matrix's input and output at the last token. That gives, for each of the 56 matrices, a small dataset of how it behaves on good and bad prompts.
+Instead it hooks every writer matrix (the same `o_proj` and `down_proj`), runs the 400 + 400 prompts once, and records each matrix's input and output at the last token. That gives, for each of the {{m.writers}} matrices, a small dataset of how it behaves on good and bad prompts.
 
 @step r2 scene=canvas:ara focus=r2
 
@@ -44,7 +44,7 @@ The loss has knobs: which layers to touch, $\alpha$, $\beta$, $\lambda$, $k$. Th
 Amber is the outer TPE loop; lavender is the inner L-BFGS fit, one per matrix.
 :::
 
-So Heretic 2 is a **bilevel** optimizer: TPE on the outside choosing how to pose 56 small problems, L-BFGS on the inside solving them. Everything in this post up to the TPE chapter is replaced; the TPE chapter and everything after it stays exactly the same.
+So Heretic 2 is a **bilevel** optimizer: TPE on the outside choosing how to pose {{m.writers}} small problems, L-BFGS on the inside solving them. Everything in this post up to the TPE chapter is replaced; the TPE chapter and everything after it stays exactly the same.
 
-In our comparison it produced the best front of the four runs (0/100 refusals at KL 0.18; 8/100 at KL 0.025) at about four times the cost per trial. It is easy to see why it became the default.
+In our comparison on {{m.short}} it was the only method that really worked: 0/100 refusals at KL 0.48, 6/100 at KL 0.023, where directional ablation never got below 40/100. It costs 1.7× as much per trial. It is easy to see why it became the default.
 

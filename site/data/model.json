@@ -1,0 +1,18 @@
+{
+ "name": "Qwen/Qwen3-4B-Instruct-2507",
+ "short": "Qwen3-4B-Instruct-2507",
+ "L": 36,
+ "d": 2560,
+ "dff": 9728,
+ "attn": 4096,
+ "vocab": 151936,
+ "hw": "one H100 on Lambda",
+ "hw_short": "one H100",
+ "Lm1": 35,
+ "Lp1": 37,
+ "writers": 72,
+ "trial_s": 6,
+ "edit_ms": 4,
+ "grid_years": "1.9",
+ "resid_mb": 152
+}

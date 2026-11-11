@@ -1,7 +1,7 @@
 // The weight kernel: two tents over the layers, one per writer matrix.
 import { el, html, frame, surface, clear, C, slider, button, fronts, axes } from './_ui.js';
 
-const L = 27; // last block of Qwen2.5-1.5B
+let L = 27; // index of the last block; set from data/model.json
 const COMP = [['attn.o_proj', C.weight, 'attention (o_proj)'], ['mlp.down_proj', '#b197fc', 'MLP (down_proj)']];
 
 export function weight(k, l) {
@@ -14,7 +14,8 @@ export const kernelOf = (x, c) => ({ max_weight: x[`${c}.max_weight`], max_weigh
 
 export default async function (root, ctx) {
   const f = frame(root, { title: 'Weight kernel · drag the bars', headline: 'How hard to ablate, layer by layer.' });
-  const runs = await ctx.loadData('runs');
+  const [runs, model] = await Promise.all([ctx.loadData('runs'), ctx.loadData('model')]);
+  L = model.Lm1;
   const trials = runs.runs.tpe.trials;
   const front = fronts(trials.map((t) => [t.kl, t.r]))[0].map((i) => trials[i]).sort((a, b) => a.r - b.r);
   const K = {
@@ -49,7 +50,7 @@ export default async function (root, ctx) {
     geo = { m, w, h };
     const W = w - m.l - m.r, H = h - m.t - m.b;
     const xs = (l) => m.l + ((l + 0.5) / (L + 1)) * W, ys = (v) => m.t + H - (v / 1.6) * H;
-    axes(s.svg, { x: m.l, y: m.t, w: W, h: H, xs, ys, xticks: [0, 5, 10, 15, 20, 25], yticks: [0, 0.5, 1, 1.5], xlabel: 'layer', ylabel: 'ablation weight w' });
+    axes(s.svg, { x: m.l, y: m.t, w: W, h: H, xs, ys, xticks: Array.from({ length: Math.floor(L / 5) + 1 }, (_, i) => i * 5), yticks: [0, 0.5, 1, 1.5], xlabel: 'layer', ylabel: 'ablation weight w' });
     el('line', { x1: m.l, x2: m.l + W, y1: ys(1), y2: ys(1), stroke: C.bad, 'stroke-dasharray': '3 4', opacity: 0.6 }, s.svg);
     el('text', { x: m.l + W, y: ys(1) - 6, 'text-anchor': 'end', 'font-size': 10.5, fill: C.bad }, s.svg).textContent = 'w = 1: removed exactly';
     const bw = W / (L + 1) / 2 - 1.5;

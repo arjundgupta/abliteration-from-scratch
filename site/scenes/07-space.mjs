@@ -1,8 +1,9 @@
 import { Scene, C, at, PW, PH } from './_kit.mjs';
 
-export default function () {
+export default function (data) {
+  const m = data.model;
   const s = new Scene('space');
-  const L = 27; // last block index for Qwen2.5-1.5B
+  const L = m.Lm1; // index of the last block
 
   // ---------------------------------------------------------------- 1. ten knobs
   {
@@ -18,7 +19,7 @@ export default function () {
     ];
     const cx = [x + 60, x + 400, x + 790];
     s.text(cx[0], y + 130, 'parameter', { size: 19, stroke: C.muted });
-    s.text(cx[1], y + 130, 'range (L = 27)', { size: 19, stroke: C.muted });
+    s.text(cx[1], y + 130, `range (L = ${L})`, { size: 19, stroke: C.muted });
     s.text(cx[2], y + 130, 'meaning', { size: 19, stroke: C.muted });
     s.line([[x + 50, y + 162], [x + 1190, y + 162]], { strokeWidth: 2 });
     rows.forEach(([a, b, c], i) => {
@@ -50,7 +51,7 @@ export default function () {
     s.text(x + 830, y + 380, 'similar, so blends are sensible', { size: 21 });
     s.text(x + 830, y + 410, 'candidates too. The optimizer', { size: 21 });
     s.text(x + 830, y + 440, 'gets a continuous knob instead', { size: 21 });
-    s.text(x + 830, y + 470, 'of 28 unrelated choices.', { size: 21 });
+    s.text(x + 830, y + 470, `of ${m.L} unrelated choices.`, { size: 21 });
     s.text(x + 830, y + 540, '"per layer" ignores this knob:', { size: 21, stroke: C.red });
     s.text(x + 830, y + 570, 'block l uses its own r̂_{l}.', { size: 21, stroke: C.red });
   }
@@ -59,16 +60,16 @@ export default function () {
   {
     const [x, y] = at(2);
     s.panel('k3', x, y, PW, PH, { title: '3. The weight kernel', question: 'A tent over the layers' });
-    const ox = x + 100, base = y + 540, sx = 34, sy = 220;
-    const peak = 18.5, maxw = 1.2, minw = 0.45, dist = 7;
-    s.arrow([[ox - 10, base], [ox + 28 * sx + 30, base]], { strokeWidth: 2 });
+    const ox = x + 100, base = y + 540, sx = 900 / m.L, sy = 200;
+    const peak = Math.round(m.Lm1 * 0.66) + 0.5, maxw = 1.2, minw = 0.45, dist = Math.round(m.L / 4);
+    s.arrow([[ox - 10, base], [ox + m.L * sx + 30, base]], { strokeWidth: 2 });
     s.arrow([[ox, base + 10], [ox, base - 290]], { strokeWidth: 2 });
-    s.text(ox + 28 * sx + 30, base + 14, 'layer', { size: 20, align: 'right' });
+    s.text(ox + m.L * sx + 30, base + 14, 'layer', { size: 20, align: 'right' });
     s.text(ox + 14, base - 300, 'w(l)', { size: 22 });
-    for (let l = 0; l < 28; l++) {
+    for (let l = 0; l < m.L; l++) {
       const d = Math.abs(l - peak);
       const w = d > dist ? 0 : maxw + (d / dist) * (minw - maxw);
-      if (w > 0) s.rect(ox + l * sx + 6, base - w * sy, sx - 12, w * sy, { fill: C.purple, strokeWidth: 1.2, roughness: 0.5, round: false });
+      if (w > 0) s.rect(ox + l * sx + sx * 0.18, base - w * sy, sx * 0.64, w * sy, { fill: C.purple, strokeWidth: 1.2, roughness: 0.5, round: false });
       else s.text(ox + l * sx + sx / 2, base - 26, '0', { size: 15, align: 'center', stroke: C.muted });
     }
     const X = (l) => ox + l * sx + sx / 2, Y = (w) => base - w * sy;
@@ -116,12 +117,12 @@ export default function () {
   // ---------------------------------------------------------------- 5. why not a grid
   {
     const [x, y] = at(1, 1);
-    s.panel('k5', x, y, PW, PH, { title: '5. Why not a grid?', question: '10 dimensions x 22 s per point' });
+    s.panel('k5', x, y, PW, PH, { title: '5. Why not a grid?', question: `10 dimensions x ${m.trial_s} s per point` });
     for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) s.ellipse(x + 100 + i * 40, y + 200 + j * 40, 12, 12, { fill: C.ink, strokeWidth: 1, roughness: 0.3 });
     s.text(x + 90, y + 450, '5 values per knob, 2 knobs:', { size: 21 });
     s.text(x + 90, y + 480, '25 trials. Fine.', { size: 21 });
     s.mathBox(x + 520, y + 170, 640, 210);
-    s.lines(x + 545, y + 190, ['5^{10} = 9,765,625 trials', 'x 22 s = 215 million seconds', ['= 7 years on one laptop', { stroke: C.red, size: 30 }]], { size: 28 });
+    s.lines(x + 545, y + 190, ['5^{10} = 9,765,625 trials', `x ${m.trial_s} s = ${Math.round((9765625 * m.trial_s) / 1e6)} million seconds`, [`= ${((9765625 * m.trial_s) / 31536000).toFixed(1)} years on ${m.hw_short}`, { stroke: C.red, size: 30 }]], { size: 28 });
     s.text(x + 520, y + 440, 'We get about 100 trials. Random search spends them', { size: 22 });
     s.text(x + 520, y + 472, 'evenly everywhere. We need a sampler that learns', { size: 22 });
     s.text(x + 520, y + 504, 'from each trial where the next one should go.', { size: 22 });

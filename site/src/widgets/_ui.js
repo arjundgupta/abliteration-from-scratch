@@ -1,4 +1,6 @@
 // Shared pieces for the Style A widgets: SVG helpers, axes, controls, Pareto + Parzen math.
+import { scaleLinear, line, curveStepAfter, curveMonotoneX } from '../d3.js';
+
 export const NS = 'http://www.w3.org/2000/svg';
 
 export function el(tag, attrs = {}, parent) {
@@ -19,7 +21,7 @@ export function html(tag, attrs = {}, parent, text) {
   return e;
 }
 export const clear = (n) => { while (n.firstChild) n.firstChild.remove(); };
-export const scale = (d0, d1, r0, r1) => (v) => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
+export const scale = (d0, d1, r0, r1) => scaleLinear().domain([d0, d1]).range([r0, r1]);
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const fmt = (v, k = 2) => (Math.abs(v) < 1e-9 ? '0' : v.toFixed(k));
 
@@ -107,13 +109,16 @@ export function hypervolume(points, ref) {
   for (const [x, y] of pts) if (y < best) { area += (ref[0] - x) * (best - y); best = y; }
   return area;
 }
-/** Staircase path of a front (minimization), drawn up to the plot edges. */
+/** Staircase path of a front (minimization), drawn up to the plot edges, via d3's step curve. */
 export function staircase(front, xs, ys, xmax, ymax) {
   const p = [...front].sort((a, b) => a[0] - b[0]);
   if (!p.length) return '';
-  let d = `M${xs(p[0][0])},${ys(ymax)} L${xs(p[0][0])},${ys(p[0][1])}`;
-  for (let i = 1; i < p.length; i++) d += ` L${xs(p[i][0])},${ys(p[i - 1][1])} L${xs(p[i][0])},${ys(p[i][1])}`;
-  return d + ` L${xs(xmax)},${ys(p[p.length - 1][1])}`;
+  const pts = [[p[0][0], ymax], ...p, [xmax, p[p.length - 1][1]]];
+  return line().x((d) => xs(d[0])).y((d) => ys(d[1])).curve(curveStepAfter)(pts);
+}
+/** A smooth curve through data points (densities, sparklines), via d3's monotone curve. */
+export function curve(points, xs, ys) {
+  return line().x((d) => xs(d[0])).y((d) => ys(d[1])).curve(curveMonotoneX)(points);
 }
 
 // ---------------------------------------------------------------- Parzen (same rules as tpe.py)

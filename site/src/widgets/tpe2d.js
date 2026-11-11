@@ -2,8 +2,8 @@
 // computed from the real run's history. Toggle univariate vs multivariate kernels.
 import { el, html, frame, surface, clear, C, parzen, fronts, slider, pills, axes, rng } from './_ui.js';
 
-const L = 27;
-const DX = ['attn.o_proj.max_weight_position', 0.6 * L, L], DY = ['attn.o_proj.max_weight', 0.8, 1.5];
+let DX = ['attn.o_proj.max_weight_position', 0.6 * 27, 27];
+const DY = ['attn.o_proj.max_weight', 0.8, 1.5];
 
 function goodSet(pts, nGood) {
   const good = [];
@@ -17,7 +17,8 @@ function goodSet(pts, nGood) {
 
 export default async function (root, ctx) {
   const f = frame(root, { title: 'Multivariate TPE · real history from our run', headline: '' });
-  const runs = await ctx.loadData('runs');
+  const [runs, model] = await Promise.all([ctx.loadData('runs'), ctx.loadData('model')]);
+  DX = ['attn.o_proj.max_weight_position', 0.6 * model.Lm1, model.Lm1];
   const trials = runs.runs.tpe.trials;
   let n = Math.min(60, trials.length), multi = true;
   const ctl = html('div', { class: 'w-row', style: 'position:absolute;left:-4px;top:-10px;right:0;z-index:2;justify-content:space-between' }, f.body);
@@ -59,7 +60,7 @@ export default async function (root, ctx) {
     let best = null, bs = -Infinity;
     for (const c of cand) { const sc = l.logpdf(c, multi) - g.logpdf(c, multi); if (sc > bs) { bs = sc; best = c; } }
     for (const c of cand) el('circle', { cx: xs(c[0]), cy: ys(c[1]), r: 1.8, fill: C.optInk, opacity: 0.55 }, s.svg);
-    axes(s.svg, { x: m.l, y: m.t, w: W, h: H, xs: (v) => xs((v - DX[1]) / (DX[2] - DX[1])), ys: (v) => ys((v - DY[1]) / (DY[2] - DY[1])), xticks: [17, 20, 23, 26], yticks: [0.8, 1, 1.2, 1.4], xlabel: 'attn peak position (layer)', ylabel: 'attn peak height', grid: false });
+    axes(s.svg, { x: m.l, y: m.t, w: W, h: H, xs: (v) => xs((v - DX[1]) / (DX[2] - DX[1])), ys: (v) => ys((v - DY[1]) / (DY[2] - DY[1])), xticks: [0, 1, 2, 3].map((k) => Math.round(DX[1] + ((DX[2] - DX[1]) * k) / 3)), yticks: [0.8, 1, 1.2, 1.4], xlabel: 'attn peak position (layer)', ylabel: 'attn peak height', grid: false });
     hist.forEach((t, i) => {
       const [a, b] = U(t);
       if (good.has(i)) el('circle', { cx: xs(a), cy: ys(b), r: 7, fill: '#fff', stroke: C.ink, 'stroke-width': 1.8 }, s.svg);

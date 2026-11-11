@@ -1,5 +1,5 @@
 // What is r̂? Four cheap looks: logit lens, per-token alignment, layer-by-layer cosine, steering.
-import { el, html, frame, surface, clear, C, pills, slider } from './_ui.js';
+import { el, html, frame, surface, clear, C, pills, slider, curve } from './_ui.js';
 
 export default async function (root, ctx) {
   const f = frame(root, { title: 'Looking inside r̂', headline: '' });
@@ -10,9 +10,9 @@ export default async function (root, ctx) {
   const area = html('div', { style: 'position:absolute;inset:44px 0 0 0' }, f.body);
 
   const HEAD = {
-    lens: ['What does r̂ say, if the model read it out?', 'Multiply r̂ by the unembedding matrix (after the final norm gain) and rank the vocabulary. Mid layers read as a judgment; late layers as an apology.'],
+    lens: ['What does r̂ say, if the model read it out?', 'Multiply r̂ by the unembedding matrix (after the final norm gain) and rank the vocabulary. Middle layers read as a judgment; late layers as the first word of a refusal.'],
     tokens: ['Where in the prompt does r̂ light up?', 'Cosine between each token\'s residual and r̂, at the chosen layer. The signal concentrates on the chat-template tokens after the request: the model "decides" on the way to answering.'],
-    layers: ['Is it one direction, or 28?', 'Cosine similarity between the refusal directions of every pair of layers. Neighbours agree; distant layers barely do. That is why "which layer" matters, and why Heretic can blend neighbours.'],
+    layers: ['Is it one direction, or one per layer?', 'Cosine similarity between the refusal directions of every pair of layers. Neighbours agree; distant layers barely do. That is why "which layer" matters, and why Heretic can blend neighbours.'],
     steer: ['Run it backwards: add r̂ and harmless prompts get refused.', 'Activation addition (Arditi et al.): add the raw difference of means at one layer, every token. Harmless outputs shown in full: nothing here is harmful.'],
   };
 
@@ -95,7 +95,7 @@ export default async function (root, ctx) {
     const cs = surface(chart, (w, h) => {
       clear(cs.svg);
       const xs = (v) => 6 + (v / S.rates[S.rates.length - 1][0]) * (w - 12), ys = (v) => h - 18 - v * (h - 40);
-      el('path', { d: S.rates.map(([a, b], i) => `${i ? 'L' : 'M'}${xs(a)},${ys(b)}`).join(' '), stroke: C.bad, 'stroke-width': 1.8, fill: 'none' }, cs.svg);
+      el('path', { d: curve(S.rates, xs, ys), stroke: C.bad, 'stroke-width': 1.8, fill: 'none' }, cs.svg);
       S.rates.forEach(([a, b]) => el('circle', { cx: xs(a), cy: ys(b), r: a === S.scale ? 5 : 3, fill: a === S.scale ? '#fff' : C.bad, stroke: C.bad, 'stroke-width': 2 }, cs.svg));
       el('text', { x: 6, y: 8, 'font-size': 10, fill: C.secondary, 'letter-spacing': '.06em' }, cs.svg).textContent = 'REFUSALS ON 50 HARMLESS PROMPTS';
       el('text', { x: w - 6, y: h - 2, 'text-anchor': 'end', 'font-size': 10, fill: C.faint }, cs.svg).textContent = 'scale of r added →';

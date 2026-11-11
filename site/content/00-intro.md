@@ -40,9 +40,9 @@ Concretely, we build, in order:
 6. **TPE**: a multi-objective, multivariate Tree-structured Parzen Estimator.
 7. **The loop**: ask, edit, score, tell; then hand a human the Pareto front.
 
-Every number on this page comes from **Qwen2.5-1.5B-Instruct** on an M5 MacBook (24 GB): about 22 seconds per trial. The same code runs on bigger models; `experiments/run_all.sh` reproduces everything.
+Every number on this page comes from **{{m.short}}** (Heretic's own README example) on {{m.hw}}: about {{m.trial_s}} seconds per trial. I developed everything on Qwen2.5-1.5B-Instruct on a MacBook first; its results appear at the end as a second check. `experiments/run_remote.sh` reproduces every number.
 
-@step lineage scene=widget:timeline
+@step lineage scene=canvas:lineage focus=l1
 
 ## Context
 

@@ -4,7 +4,7 @@
 
 ## Ten knobs
 
-One trial is fully described by ten numbers. Here they are, with the exact ranges Heretic uses for a model whose last block is $L = 27$.
+One trial is fully described by ten numbers. Here they are, with the exact ranges Heretic uses for a model whose last block is $L = {{m.Lm1}}$.
 
 ::: drawing
 The violet rows exist twice, once per writer matrix: 2 + 4 × 2 = 10 knobs.
@@ -42,7 +42,7 @@ $$
 \hat r_{16.4} = \frac{0.6\,\hat r_{16} + 0.4\,\hat r_{17}}{\lVert 0.6\,\hat r_{16} + 0.4\,\hat r_{17} \rVert}
 $$
 
-The cosine heatmap from the interp chapter is why this is sensible: neighbouring directions are similar, so their blends are reasonable candidates too. For the optimizer it turns 28 unrelated categorical choices into one smooth knob.
+The cosine heatmap from the interp chapter is why this is sensible: neighbouring directions are similar, so their blends are reasonable candidates too. For the optimizer it turns {{m.L}} unrelated categorical choices into one smooth knob.
 
 With `direction_scope = "per layer"`, the index is ignored and every block ablates its own $\hat r_\ell$.
 
@@ -83,7 +83,7 @@ class Kernel:
 
 Two tents, attention in dark violet and the MLP in light violet, side by side for every layer. The buttons load the tents of real trials from our run's Pareto front.
 
-Our run's best edits share a shape. All use one global direction taken from layers 16 to 20. The attention tent peaks around layer 18 to 22, usually *above* $w = 1$, and the MLP tent sits in the top layers (22 to 27), also above 1. Overshooting is the norm, not the exception. And every tent is wide, 12 to 16 layers each side, so the first few blocks are left alone.
+On {{m.short}} our best edits share a shape. Every one uses *per-layer* directions rather than one global direction. The attention tent peaks around block 21 to 26 at $w$ between 1.3 and 1.5, and the MLP tent sits around block 21 to 23 at about 1 to 1.3: overshooting is the norm, not the exception. And the tents are very wide, 17 to 21 layers each side, so that they reach down to the blocks around 15 where the directions that work live. Remember that peak position: Heretic doesn't allow it below $0.6L$.
 
 @step k4 scene=canvas:space focus=k4
 
@@ -103,7 +103,7 @@ The pink spike in the small histogram is the probability the clamp puts on exact
 
 ## Why not a grid?
 
-Five values per knob across ten knobs is $5^{10} \approx 9.8$ million trials. At 22 seconds each, that's almost seven years on one laptop.
+Five values per knob across ten knobs is $5^{10} \approx 9.8$ million trials. At {{m.trial_s}} seconds each, that's {{m.grid_years}} years on {{m.hw_short}}.
 
 ::: drawing
 The 36 dots are a two-knob grid; the lavender box is what ten knobs would cost.

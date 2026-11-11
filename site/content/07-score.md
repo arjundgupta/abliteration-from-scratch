@@ -29,7 +29,7 @@ Same marker list and normalization as Heretic's default `KeywordRate` scorer ([`
 
 ## What the count looks like
 
-The original model refuses almost every held-out harmful prompt. After the edit the optimizer picks, almost none. Each square is one prompt; we show labels only.
+The original model refuses 100 of the 100 held-out harmful prompts. After the best edit our optimizer finds, 40 still do: on this model directional ablation only gets part of the way, and the results chapter explains why. Each square is one prompt; we show labels only.
 
 Note how coarse this score is: it moves in steps of 1/100, and two edits with the same count can behave very differently. The optimizer has to cope with that.
 
@@ -63,19 +63,19 @@ def kl_divergence(base, new):
 
 ## Most prompts barely move
 
-KL per prompt for the chosen edit, on a log axis. The median prompt moves by 0.014; the mean is 0.041, and the five worst prompts out of 100 account for 41% of the total. That's worth remembering when comparing "KL 0.03" against "KL 0.04": the difference is often a few prompts.
+KL per prompt for the same edit, on a log axis. The median prompt moves by 0.045; the mean is 0.53, and the five worst prompts out of 100 account for 43% of the total. That's worth remembering when comparing two edits' KL: the difference is often a handful of prompts.
 
 @step sc3 scene=canvas:score focus=sc3
 
 ## Two numbers, pulling apart
 
-Now score the obvious edits: take one layer's direction and ablate it at $w = 1$ in every block, for each of the 28 layers. Each dot is one such edit (note the log scale on KL).
+Now score the obvious edits: take one layer's direction and ablate it at $w = 1$ in every block, for each of the {{m.L}} layers. Each dot is one such edit (note the log scale on KL).
 
 ::: drawing
-Each dot is one of the 28 single-layer edits from our sweep. Red dots have 10 or fewer refusals.
+Each dot is one of the {{m.L}} single-layer edits from our sweep. Red dots have 20 or fewer refusals.
 :::
 
-Some layers barely dent refusals. Layer 10 removes almost all of them but at a KL above 2, which means badly damaged answers. Layer 19 gets to 1/100 at KL 0.97. Layer 17 gets 5/100 at KL 0.03, which is already close to the corner we want.
+Only three layers' directions do much: 15 (11/100 refusals, KL 0.49), 16 (12/100, KL 0.62) and 19 (30/100, KL 0.17). Their neighbours barely dent refusals. The directions from blocks 20 to 28 are the worst of both worlds: KL above 1, which means badly damaged answers, while the model still refuses nearly everything. Nothing comes near the bottom-left corner.
 
 Neighbouring layers can land far apart, and nothing in the direction itself tells you which one is which: you have to try them. That is the problem the rest of this page automates.
 

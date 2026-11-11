@@ -2,7 +2,6 @@
 import { C, measure } from '../build/excali.mjs';
 export { Scene, C } from '../build/excali.mjs';
 
-export const M = { name: 'Qwen2.5-1.5B-Instruct', L: 28, d: 1536, dff: 8960, vocab: 151936 };
 export const PW = 1240, PH = 700, GAP = 90;
 export const at = (col, row = 0, w = PW, h = PH) => [col * (PW + GAP), row * (PH + GAP), w, h];
 

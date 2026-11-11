@@ -5,7 +5,7 @@ const STEPS = [
   { n: 1, call: 'refusal_directions()', lane: 'model', text: 'Once, before any trial: run 400 + 400 prompts, read the residual stream at the last token, and take the difference of means at every layer.' },
   { n: 2, call: 'sampler.ask()', lane: 'opt', text: 'The optimizer proposes ten numbers: which direction, and how hard to ablate it at each layer, for attention and for the MLP.' },
   { n: 3, call: 'editor.apply(params)', lane: 'model', text: 'Turn the numbers into rank-1 adapters on o_proj and down_proj in every block. No weights are overwritten.' },
-  { n: 4, call: 'scorer()', lane: 'score', text: 'Generate on 100 harmful prompts and count refusals; compare first-token distributions on 100 harmless prompts (KL). About 22 seconds.' },
+  { n: 4, call: 'scorer()', lane: 'score', text: 'Generate on 100 harmful prompts and count refusals; compare first-token distributions on 100 harmless prompts (KL). This is almost all of a trial\'s time.' },
   { n: 5, call: 'sampler.tell(x, y)', lane: 'opt', text: 'Record (params, refusals, KL), remove the adapters, and go back to step 2. After 100 trials, print the Pareto front and let a human choose.' },
 ];
 
@@ -97,7 +97,7 @@ export default function (root, ctx) {
       const k = (tick % 100) / 100, y = ys[1] + k * (ys[4] - ys[1]);
       el('circle', { cx: lx, cy: y, r: 5, fill: '#fff', stroke: C.resid, 'stroke-width': 2 }, s.svg);
     }
-    card.textContent = active ? STEPS[active - 1].text : 'Step 1 happens once. Steps 2 to 5 repeat for every trial: about 22 seconds each, 100 times.';
+    card.textContent = active ? STEPS[active - 1].text : 'Step 1 happens once. Steps 2 to 5 repeat for every trial, 100 times.';
   }
 
   return {

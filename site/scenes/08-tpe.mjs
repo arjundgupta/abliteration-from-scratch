@@ -2,13 +2,14 @@ import { Scene, C, at, PW, PH } from './_kit.mjs';
 
 const gauss = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) ** 2);
 
-export default function () {
+export default function (data) {
+  const m = data.model;
   const s = new Scene('tpe');
 
   // ---------------------------------------------------------------- 1. black box
   {
     const [x, y] = at(0);
-    s.panel('t1', x, y, PW, PH, { title: '1. An expensive black box', question: 'No gradients, 22 seconds per question' });
+    s.panel('t1', x, y, PW, PH, { title: '1. An expensive black box', question: `No gradients, ${m.trial_s} seconds per question` });
     const knobs = ['scope = global', 'index = 16.4', 'attn.max = 1.21', 'attn.peak = 19.0', '... 6 more'];
     knobs.forEach((k, i) => { s.rect(x + 60, y + 160 + i * 58, 250, 44, { fill: C.yellow, strokeWidth: 1.3, roughness: 0.7 }); s.text(x + 76, y + 182 + i * 58, k, { size: 18, valign: 'middle', font: 8 }); });
     s.text(x + 60, y + 470, 'x: one point in 10-D', { size: 21 });
@@ -17,7 +18,7 @@ export default function () {
     s.text(x + 605, y + 250, 'edit the weights', { size: 22, align: 'center', stroke: C.white });
     s.text(x + 605, y + 290, 'generate 100 x 100', { size: 22, align: 'center', stroke: C.white });
     s.text(x + 605, y + 330, 'score', { size: 22, align: 'center', stroke: C.white });
-    s.text(x + 605, y + 375, '~22 s', { size: 26, align: 'center', stroke: C.yellow });
+    s.text(x + 605, y + 375, `~${m.trial_s} s`, { size: 26, align: 'center', stroke: C.yellow });
     s.fatArrow(x + 790, y + 300, x + 880, y + 300);
     s.rect(x + 900, y + 230, 260, 130, { fill: C.white, strokeWidth: 2 });
     s.text(x + 920, y + 252, 'refusals = 0.07', { size: 22, stroke: C.rose });

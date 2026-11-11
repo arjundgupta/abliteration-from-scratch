@@ -13,3 +13,5 @@ code/experiments/heretic/config.*run.toml
 .DS_Store
 code/experiments/heretic/export-*/
 code/experiments/heretic/*.log
+code/runs/**/*.pt
+code/runs/**/*.log

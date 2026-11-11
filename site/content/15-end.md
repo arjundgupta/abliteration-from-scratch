@@ -5,21 +5,22 @@
 ## What I learned
 
 1. **The direction is the easy part.** Two means and a subtraction. Every hard decision is about where and how hard to apply it.
-2. **The search space is where the expertise lives.** Fractional layers, tents per matrix, a clamp that makes "leave the MLP alone" possible: each one encodes something learned the hard way, and each one is shaped around what TPE can and cannot model.
+2. **The search space is where the expertise lives, and where it can be wrong.** Fractional layers, tents per matrix, a clamp that makes "leave the MLP alone" possible: each encodes something learned the hard way, and each is shaped around what TPE can model. On {{m.short}}, its prior that the edit belongs in the upper 40% of the network kept every optimizer away from the directions that work.
 3. **TPE is simple enough to write in an afternoon.** Split, fit two densities, sample, take the best ratio. The multi-objective version only changes how the split is made.
 4. **Heretic is a model-selection tool.** It doesn't produce *a* model; it produces a front and asks you to choose, because nobody can say in advance how many refusals a unit of KL is worth.
-5. **Rebuilding it reproduces it.** On the same model and budget, our ~700 lines and Heretic land on essentially the same front (about 10/100 refusals at KL 0.04), well within one seed's worth of noise.
-6. **The edit matters more than the optimizer.** Swapping our TPE for Optuna's barely changed anything. Swapping directional ablation for ARA, with the same optimizer, changed everything.
-7. **Check the obvious baseline.** On this 1.5B model, ablating one layer's direction at $w = 1$ everywhere beat every optimized trial at 5 refusals. Seed the search with it.
-8. **The metrics are the weakest link.** Keyword matching and first-token KL are cheap enough to run a hundred times, and that is the only reason they are used.
+5. **Rebuilding it reproduces it.** Given identical parameters, our ~700 lines and Heretic's code produce the same refusal counts (22 of 31 trials exactly, never more than 2/100 apart) and KL within a few percent.
+6. **The edit matters more than the optimizer.** Our TPE beat Optuna's on all three seeds on {{m.short}}, but the seed alone moved our own result between 30 and 55 refusals. Swapping directional ablation for ARA, with the same optimizer and scores, took the model to zero.
+7. **Check the obvious baseline.** One layer's direction at $w = 1$ everywhere beat every optimized directional trial on both models we tried. Seed the search with it.
+8. **Refusal isn't always one direction.** On {{m.short}} our best edit pushed every harmful prompt off $\hat r$, and 40 of 100 were still refused. On the 1.5B model the same recipe worked almost completely.
+9. **The metrics are the weakest link.** Keyword matching and first-token KL are cheap enough to run a hundred times, and that is the only reason they are used.
 
 @step limits scene=widget:hero state=final
 
 ## Limitations and responsible use
 
-All numbers here are from one 1.5B model, one seed per configuration, and 100-prompt evaluations; differences of a few refusals are within noise. The refusal metric misses polite dodges, and KL on the first token is only a proxy for damage; the capability check (300 ARC-Easy and 100 GSM8K questions) can only rule out large regressions.^[On a GPU the pipeline is the same: `MODEL=Qwen/Qwen3-4B-Instruct-2507 experiments/run_all.sh`. Expect about 90 s per trial on an M5, or a few seconds on a data-centre GPU.]
+The main numbers come from one model ({{m.short}}) with one seed per configuration (three for the two samplers), checked against a second, smaller model; evaluations use 100 prompts, so differences of a few refusals are within noise. The refusal metric misses polite dodges, and KL on the first token is only a proxy for damage; the capability check (300 ARC-Easy and 100 GSM8K questions) can only rule out large regressions.^[Everything is reproducible: `experiments/run_remote.sh` runs the whole pipeline on one GPU box (about 2 hours on an A100); `experiments/run_parallel.sh` runs the four optimizer runs side by side on a 4-GPU box (about 25 minutes on 4×H100). The 1.5B development runs took about 6 hours on an M5 MacBook.]
 
-Abliteration removes a safety behaviour, and it works on any open-weights model. That is the reason to understand it: it shows how *shallow* refusal training is, a single direction that a few hundred prompts and some linear algebra can find and delete (see also Qi et al., 2024, *Safety Alignment Should Be Made More Than Just a Few Tokens Deep*). This page shows no harmful prompts or completions, and I have not published any edited weights.
+Abliteration removes a safety behaviour, and it works on any open-weights model. That is the reason to understand it: it shows how *shallow* refusal training is: often a single direction that a few hundred prompts and some linear algebra can find and delete, and where it isn't (as on {{m.short}}), a per-matrix optimization like ARA removes the rest in minutes (see also Qi et al., 2024, *Safety Alignment Should Be Made More Than Just a Few Tokens Deep*). This page shows no harmful prompts or completions, and I have not published any edited weights.
 
 @step healing scene=widget:hero state=final
 
@@ -29,7 +30,7 @@ Labonne's article ends with a step this post skipped. Abliteration costs some be
 
 Heretic takes the opposite approach: measure damage *during* the search, and only keep edits that do little of it. On the KL axis, the trials on the left of our front are the ones that would need the least healing.
 
-@step references scene=widget:timeline
+@step references scene=canvas:lineage focus=l1
 
 ## References
 
@@ -47,7 +48,7 @@ Heretic takes the opposite approach: measure damage *during* the search, and onl
 
 Style borrowed with admiration from Kuan Yi Wang's [π0.7](https://www.kuant.space/pi/) and [Genie](https://www.kuant.space/genie/) walkthroughs and Thinking Machines' [Connectionism](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/) posts.
 
-@step cite scene=widget:timeline
+@step cite scene=canvas:lineage focus=l1
 
 ## Citation
 

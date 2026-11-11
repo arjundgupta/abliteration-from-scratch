@@ -12,7 +12,8 @@ const COLOR = {
 const colorOf = (name) => Object.entries(COLOR).find(([k]) => name.startsWith(k))?.[1] ?? C.secondary;
 
 export default async function (root, ctx) {
-  const f = frame(root, { title: 'Capability check · Qwen2.5-1.5B-Instruct', headline: 'Did any of the edits make the model dumber?' });
+  const model = await ctx.loadData('model');
+  const f = frame(root, { title: `Capability check · ${model.short}`, headline: 'Did any of the edits make the model dumber?' });
   const cap = await ctx.loadData('capability');
   const rows = cap.results;
   const metrics = [['arc_easy', `ARC-Easy · ${cap.n_arc} questions`, cap.n_arc], ['gsm8k', `GSM8K · ${cap.n_gsm} problems`, cap.n_gsm]];
@@ -36,7 +37,7 @@ export default async function (root, ctx) {
       const vals = rows.map((r) => r[key]);
       const se = (p) => Math.sqrt((p * (1 - p)) / n);
       const lo = Math.floor((Math.min(...vals.map((p) => p - se(p))) - 0.02) * 20) / 20;
-      const hi = Math.ceil((Math.max(...vals.map((p) => p + se(p))) + 0.02) * 20) / 20;
+      const hi = Math.min(1, Math.ceil((Math.max(...vals.map((p) => p + se(p))) + 0.02) * 20) / 20);
       const xs = (v) => x0 + ((v - lo) / (hi - lo)) * (x1 - x0);
       el('text', { x: x0, y: 16, 'font-size': 10.5, fill: C.secondary, 'letter-spacing': '.08em' }, s.svg).textContent = label.toUpperCase();
       const base = rows[0][key];
@@ -56,6 +57,6 @@ export default async function (root, ctx) {
       });
     });
   });
-  f.set({ caption: 'Bars are ±1 standard error of the sampled accuracy (√(p(1−p)/n)); the dashed line is the original model. ARC-Easy is scored by log-likelihood of each option, GSM8K by greedy generation and exact match on the final number.' });
+  f.set({ caption: 'Bars are ±1 standard error of the sampled accuracy (√(p(1−p)/n)); the dashed line is the original model. ARC-Easy is lettered multiple choice (the option letter the model rates most likely); GSM8K is greedy chain-of-thought with exact match on the final number.' });
   return { resize() { s.redraw(); } };
 }

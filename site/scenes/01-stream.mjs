@@ -1,6 +1,7 @@
-import { Scene, C, M, at, PW, PH } from './_kit.mjs';
+import { Scene, C, at, PW, PH } from './_kit.mjs';
 
-export default function () {
+export default function (data) {
+  const m = data.model;
   const s = new Scene('stream');
 
   // ---------------------------------------------------------------- 1. the residual stream
@@ -23,7 +24,7 @@ export default function () {
     for (let k = 0; k < 3; k++) s.ellipse(sx - 8, bot - 26, 16, 16, { fill: C.yellow, stroke: C.ink, strokeWidth: 1.5, anim: { type: 'move', dx: 0, dy: -(bot - top - 40), dur: 3.6, begin: k * 1.2, fade: true } });
     s.text(sx + 24, top - 44, 'residual stream', { size: 22, stroke: C.blueInk });
     // blocks hanging off the stream
-    const rows = [[bot - 70, 'block 0'], [bot - 190, 'block 1'], [bot - 300, '...'], [top + 70, 'block 27']];
+    const rows = [[bot - 70, 'block 0'], [bot - 190, 'block 1'], [bot - 300, '...'], [top + 70, `block ${m.Lm1}`]];
     for (const [by, label] of rows) {
       if (label === '...') { s.text(sx + 150, by - 6, '. . .', { size: 26, align: 'center' }); continue; }
       s.rect(sx + 70, by - 34, 170, 68, { fill: C.white, strokeWidth: 1.8 });
@@ -37,19 +38,19 @@ export default function () {
       s.ellipse(sx - 12, by - 42, 24, 24, { fill: C.white, stroke: C.violet, strokeWidth: 2 });
       s.text(sx, by - 30, '+', { size: 20, align: 'center', valign: 'middle', stroke: C.violet });
     }
-    s.text(sx - 50, top + 6, 'x_{28}', { size: 22, align: 'right' });
+    s.text(sx - 50, top + 6, `x_{${m.L}}`, { size: 22, align: 'right' });
     s.text(sx - 50, bot - 30, 'x_{0} = embed', { size: 22, align: 'right' });
     // math on the right
     s.mathBox(x + 760, y + 150, 430, 170);
     s.lines(x + 785, y + 170, ['h = x_{l} + attn(x_{l})', 'x_{l+1} = h + mlp(h)', ['every block only adds', { stroke: C.red, size: 22 }]], { size: 26 });
     s.lines(x + 760, y + 360, [
       'so the final state is a running sum:',
-      'x_{28} = embed + (what block 0 wrote)',
-      '            + ... + (what block 27 wrote)',
+      `x_{${m.L}} = embed + (what block 0 wrote)`,
+      `            + ... + (what block ${m.Lm1} wrote)`,
     ], { size: 21 });
-    s.text(x + 760, y + 500, 'x_{l}: [1536]  per token, per layer', { size: 24 });
+    s.text(x + 760, y + 500, `x_{l}: [${m.d}]  per token, per layer`, { size: 24 });
     s.text(x + 760, y + 560, 'a "concept" is just a direction', { size: 22, stroke: C.red });
-    s.text(x + 760, y + 590, 'in this 1536-d space', { size: 22, stroke: C.red });
+    s.text(x + 760, y + 590, `in this ${m.d}-d space`, { size: 22, stroke: C.red });
   }
 
   // ---------------------------------------------------------------- 2. who writes
@@ -60,7 +61,7 @@ export default function () {
     const sy = y + 560;
     s.rect(x + 50, sy - 24, 1140, 48, { fill: C.blue, stroke: C.blueInk, strokeWidth: 2 });
     s.arrow([[x + 60, sy], [x + 1200, sy]], { stroke: C.blueInk, strokeWidth: 3, roughness: 0.5 });
-    s.text(x + 70, sy + 34, 'residual stream  x: [1536]', { size: 20, stroke: C.blueInk });
+    s.text(x + 70, sy + 34, `residual stream  x: [${m.d}]`, { size: 20, stroke: C.blueInk });
     const plus = (px) => { s.ellipse(px - 16, sy - 16, 32, 32, { fill: C.white, stroke: C.violet, strokeWidth: 2.5 }); s.text(px, sy, '+', { size: 24, align: 'center', valign: 'middle', stroke: C.violet }); };
     // attention path
     const box = (bx, by, w, label, fill = C.white, size = 18) => { s.rect(bx, by, w, 54, { fill, strokeWidth: 1.6 }); s.text(bx + w / 2, by + 27, label, { size, align: 'center', valign: 'middle' }); };
@@ -74,7 +75,7 @@ export default function () {
     s.rect(x + 518, y + 288, 132, 132, { fill: C.yellow, stroke: 'transparent', strokeWidth: 0, roughness: 0, anim: { type: 'pulse', from: 0.9, to: 0.15, dur: 1.8 } });
     s.grid(x + 530, y + 300, 6, 6, { size: 18, fill: C.purple });
     s.text(x + 583, y + 270, 'o_proj', { size: 24, align: 'center', stroke: C.violet });
-    s.text(x + 583, y + 432, '[1536, 1536]', { size: 18, align: 'center' });
+    s.text(x + 583, y + 432, `[${m.d}, ${m.attn}]`, { size: 18, align: 'center' });
     s.arrow([[x + 583, y + 470], [x + 583, sy - 22]], { strokeWidth: 2.5, stroke: C.violet });
     plus(x + 583);
     // mlp path
@@ -82,14 +83,14 @@ export default function () {
     box(x + 640, y + 200, 110, 'RMSNorm');
     s.arrow([[x + 750, y + 227], [x + 780, y + 227]], { strokeWidth: 1.5 });
     box(x + 780, y + 200, 150, 'gate, up');
-    s.text(x + 855, y + 262, '[8960, 1536]', { size: 18, align: 'center', stroke: C.muted });
+    s.text(x + 855, y + 262, `[${m.dff}, ${m.d}]`, { size: 18, align: 'center', stroke: C.muted });
     s.arrow([[x + 930, y + 227], [x + 960, y + 227]], { strokeWidth: 1.5 });
     box(x + 960, y + 200, 90, 'SiLU');
     s.arrow([[x + 1005, y + 254], [x + 1040, y + 330]], { strokeWidth: 1.5 });
     s.rect(x + 1034, y + 318, 166, 94, { fill: C.yellow, stroke: 'transparent', strokeWidth: 0, roughness: 0, anim: { type: 'pulse', from: 0.9, to: 0.15, dur: 1.8, begin: 0.9 } });
     s.grid(x + 1046, y + 330, 4, 8, { size: 16, fill: C.purple });
     s.text(x + 1160, y + 296, 'down_proj', { size: 24, align: 'center', stroke: C.violet });
-    s.text(x + 1116, y + 416, '[1536, 8960]', { size: 19, align: 'center' });
+    s.text(x + 1116, y + 416, `[${m.d}, ${m.dff}]`, { size: 19, align: 'center' });
     s.arrow([[x + 1116, y + 450], [x + 1116, sy - 22]], { strokeWidth: 2.5, stroke: C.violet });
     plus(x + 1116);
     // the point
@@ -115,16 +116,16 @@ export default function () {
     s.text(x + 40, y + 226, 'the chat template, rendered: every prompt ends on the same tokens', { size: 19, stroke: C.muted });
     // hidden_states tuple
     s.text(x + 40, y + 300, 'model(..., output_hidden_states=True).hidden_states', { size: 20, font: 8 });
-    const cols = 29;
+    const cols = m.Lp1, cw = 1102 / cols;
     for (let i = 0; i < cols; i++) {
-      const cx = x + 40 + i * 38;
-      s.rect(cx, y + 350, 30, 120, { fill: i === 0 ? C.yellow : C.blue, strokeWidth: 1.2, roughness: 0.6 });
-      if (i < 4 || i > 26) s.text(cx + 15, y + 482, String(i), { size: 16, align: 'center' });
+      const cx = x + 40 + i * cw;
+      s.rect(cx, y + 350, cw * 0.78, 120, { fill: i === 0 ? C.yellow : C.blue, strokeWidth: 1.2, roughness: 0.6 });
+      if (i < 4 || i > cols - 3) s.text(cx + cw * 0.39, y + 482, String(i), { size: 16, align: 'center' });
     }
-    s.text(x + 40 + 15.5 * 38, y + 482, '...', { size: 18, align: 'center' });
+    s.text(x + 40 + (cols / 2) * cw, y + 482, '...', { size: 18, align: 'center' });
     s.text(x + 40, y + 520, 'index 0 = embeddings', { size: 20, stroke: C.red });
     s.text(x + 40, y + 548, 'index l+1 = after block l', { size: 20, stroke: C.red });
-    s.text(x + 40 + 29 * 38, y + 520, 'take [:, -1, :] from each -> [29, 1536] per prompt', { size: 20, align: 'right' });
+    s.text(x + 40 + cols * cw, y + 520, `take [:, -1, :] from each -> [${m.Lp1}, ${m.d}] per prompt`, { size: 20, align: 'right' });
     s.text(x + 40, y + 610, 'Labonne reads "pre", "mid" or "post" a block;', { size: 20, stroke: C.muted });
     s.text(x + 40, y + 638, 'Heretic (and we) read each block\'s output.', { size: 20, stroke: C.muted });
   }

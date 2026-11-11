@@ -1,6 +1,7 @@
 import { Scene, C, at, PW, PH, cloud } from './_kit.mjs';
 
-export default function () {
+export default function (data) {
+  const m = data.model;
   const s = new Scene('ara');
 
   // ---------------------------------------------------------------- 1. capture
@@ -20,8 +21,8 @@ export default function () {
     s.fatArrow(x + 700, y + 410, x + 790, y + 410);
     s.row(x + 840, y + 330, { n: 7, fill: C.tealFill, size: 18 });
     s.row(x + 840, y + 420, { n: 7, fill: C.roseFill, size: 18 });
-    s.text(x + 800, y + 470, 'outputs  [400, 1536]', { size: 21 });
-    s.text(x + 60, y + 560, 'A PyTorch forward hook on each o_proj and down_proj: 56 matrices, each optimized on its own.', { size: 21, stroke: C.red });
+    s.text(x + 800, y + 470, `outputs  [400, ${m.d}]`, { size: 21 });
+    s.text(x + 60, y + 560, `A PyTorch forward hook on each o_proj and down_proj: ${m.writers} matrices, each optimized on its own.`, { size: 21, stroke: C.red });
     s.text(x + 60, y + 600, 'Memory stays close to plain abliteration.', { size: 21, stroke: C.muted });
   }
 
@@ -64,7 +65,7 @@ export default function () {
     s.text(x + 90, y + 160, 'outer: TPE, 100 trials over 6 knobs', { size: 24, stroke: C.amber });
     s.text(x + 90, y + 196, 'start_layer, end_layer, α, β, λ, k', { size: 21 });
     s.rect(x + 110, y + 260, 700, 300, { fill: C.lavender, strokeWidth: 2 });
-    s.text(x + 140, y + 280, 'inner: for each of 56 matrices', { size: 23, stroke: C.violet });
+    s.text(x + 140, y + 280, `inner: for each of ${m.writers} matrices`, { size: 23, stroke: C.violet });
     for (let i = 0; i < 8; i++) s.grid(x + 150 + i * 80, y + 340, 4, 3, { size: 14, fill: C.purple });
     s.text(x + 150, y + 430, 'L-BFGS on (B, A), 2-3 iterations to converge', { size: 20 });
     s.text(x + 150, y + 470, '(the objective is nearly convex near W)', { size: 19, stroke: C.muted });

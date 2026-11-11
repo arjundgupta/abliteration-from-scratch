@@ -2,7 +2,8 @@
 import { el, frame, surface, axes, fronts, staircase, clear, C, html } from './_ui.js';
 
 export default async function (root, ctx) {
-  const f = frame(root, { title: 'One run · Qwen2.5-1.5B-Instruct · 100 trials', headline: 'Every dot is a different edit of the same model.' });
+  const model = await ctx.loadData('model');
+  const f = frame(root, { title: `One run · ${model.short} · 100 trials`, headline: 'Every dot is a different edit of the same model.' });
   const data = await ctx.loadData('runs');
   const run = data.runs.tpe;
   const trials = run.trials;

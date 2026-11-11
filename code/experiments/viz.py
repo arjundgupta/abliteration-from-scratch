@@ -27,8 +27,15 @@ cache = torch.load(ROOT / "runs/sweep.pt")
 good, bad, dirs = cache["good"], cache["bad"], cache["dirs"]
 L = len(model.model.layers)
 sweep = json.loads((ROOT / "runs/sweep.json").read_text())
-ok_rows = [r for r in sweep["rows"] if r["refusals"] <= 0.1] or sweep["rows"]
-best_layer = min(ok_rows, key=lambda r: (r["kl"], r["refusals"]))["layer"]  # least damage among layers that work
+def pick(rows):  # least damage among layers that work; if none get to 10/100, the fewest refusals
+    for cap in (0.05, 0.10):
+        ok = [r for r in rows if r["refusals"] <= cap + 1e-9]
+        if ok:
+            return min(ok, key=lambda r: r["kl"])
+    return min(rows, key=lambda r: (r["refusals"], r["kl"]))
+
+
+best_layer = pick(sweep["rows"])["layer"]
 R = best_layer + 1  # row in (layer + 1) indexing
 r = dirs[R]
 out: dict = {"model": model_name, "n_layers": L, "best_layer": best_layer}
@@ -38,8 +45,7 @@ rnd = lambda t, k=3: [round(float(v), k) for v in t]
 trials = [json.loads(l) for l in (ROOT / "runs/tpe.jsonl").read_text().splitlines()]
 base_row, trials = trials[0], trials[1:]
 front = [trials[i] for i in nondominated_sort([(t["refusals"], t["kl"]) for t in trials])[0]]
-ok = [t for t in front if t["refusals"] <= 0.05]
-chosen = min(ok, key=lambda t: t["kl"]) if ok else min(front, key=lambda t: (t["refusals"], t["kl"]))
+chosen = pick(trials)
 out["chosen_trial"] = chosen["trial"]
 print("best layer", best_layer, "chosen trial", chosen["trial"], chosen["refusals"], chosen["kl"])
 

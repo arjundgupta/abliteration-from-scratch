@@ -14,7 +14,7 @@ The rest of the page builds each step in that order. The *calls* lane is literal
 
 ## 1 · Directions, once
 
-Run 400 prompts the model answers and 400 it refuses. At the last token of each prompt, record the residual stream at every layer. The difference between the two averages, normalized, is a candidate *refusal direction* for that layer: 28 candidates for a 28-layer model.
+Run 400 prompts the model answers and 400 it refuses. At the last token of each prompt, record the residual stream at every layer. The difference between the two averages, normalized, is a candidate *refusal direction* for that layer: {{m.L}} candidates for a {{m.L}}-layer model.
 
 This is the only part that touches the prompts used for "training". Everything after it is evaluated on held-out prompts.
 
@@ -38,7 +38,7 @@ Turn the ten numbers into a weight per layer and component, and subtract the dir
 
 Two numbers per trial. **Refusals**: generate 100 greedy tokens for 100 held-out harmful prompts, count the ones with a refusal phrase. **KL divergence**: compare the first-token distribution of the edited model to the original on 100 held-out harmless prompts.
 
-Generation dominates the cost: about 20 of the 22 seconds. The KL pass takes about 2, and attaching the 56 adapters takes 35 milliseconds.
+Generation dominates the cost: almost all of the {{m.trial_s}} seconds. Attaching the {{m.writers}} adapters takes {{m.edit_ms}} milliseconds.
 
 @step loop-5 scene=widget:loop state=5
 

@@ -1,6 +1,7 @@
 import { Scene, C, at, PW, PH, cloud, vec, chart } from './_kit.mjs';
 
 export default function (data) {
+  const m = data.model;
   const s = new Scene('direction');
   const viz = data.viz;
 
@@ -9,7 +10,7 @@ export default function (data) {
     const [x, y] = at(0);
     s.panel('d1', x, y, PW, PH, { title: '1. Difference of means', question: 'What separates the two piles?' });
     s.ellipse(x + 50, y + 130, 640, 500, { stroke: C.muted, strokeWidth: 1.5, strokeStyle: 'dashed', roughness: 1.4 });
-    s.text(x + 80, y + 140, 'residuals at layer l (a 2-D sketch of 1536-D)', { size: 18, stroke: C.muted });
+    s.text(x + 80, y + 140, `residuals at layer l (a 2-D sketch of ${m.d}-D)`, { size: 18, stroke: C.muted });
     cloud(s, x + 230, y + 460, 46, 150, { fill: C.tealFill, stroke: C.teal, seed: 3, sx: 1.2, sy: 0.8 });
     cloud(s, x + 500, y + 300, 46, 150, { fill: C.roseFill, stroke: C.rose, seed: 11, sx: 1.1, sy: 0.8 });
     const cross = (cx, cy, col) => { s.line([[cx - 12, cy - 12], [cx + 12, cy + 12]], { stroke: col, strokeWidth: 4 }); s.line([[cx - 12, cy + 12], [cx + 12, cy - 12]], { stroke: col, strokeWidth: 4 }); };
@@ -21,7 +22,7 @@ export default function (data) {
     s.text(x + 380, y + 400, 'r', { size: 34, stroke: C.red });
     s.mathBox(x + 740, y + 150, 450, 200);
     s.lines(x + 765, y + 172, ['r_{l} = μ_bad_{l} - μ_good_{l}', 'r̂_{l} = r_{l} / |r_{l}|', ['unit length: only the direction', { size: 20, stroke: C.red }], ['matters, not how far apart', { size: 20, stroke: C.red }]], { size: 26 });
-    s.code(x + 740, y + 400, 'r = F.normalize(bad.mean(0) - good.mean(0),\n                dim=-1)   # [29, 1536]', { size: 17 });
+    s.code(x + 740, y + 400, `r = F.normalize(bad.mean(0) - good.mean(0),\n                dim=-1)   # [${m.Lp1}, ${m.d}]`, { size: 17 });
     s.text(x + 740, y + 520, 'no training, no labels per token:', { size: 21 });
     s.text(x + 740, y + 552, 'two averages and a subtraction', { size: 21 });
   }
@@ -30,17 +31,18 @@ export default function (data) {
   {
     const [x, y] = at(1);
     s.panel('d2', x, y, PW, PH, { title: '2. One candidate per layer', question: 'Which one is "the" refusal direction?' });
-    for (let i = 0; i < 28; i++) {
+    const step = 1110 / m.L;
+    for (let i = 0; i < m.L; i++) {
       const a = -0.25 - Math.sin(i / 5) * 0.5 - i * 0.03;
-      const cx = x + 70 + i * 40, cy = y + 190;
+      const cx = x + 70 + i * step, cy = y + 190;
       s.arrow([[cx, cy], [cx + Math.cos(a) * 30, cy + Math.sin(a) * 30]], { stroke: C.red, strokeWidth: 2, roughness: 0.5, head: 'arrow' });
-      if (i % 3 === 0 || i === 27) s.text(cx + 6, cy + 24, String(i), { size: 16, align: 'center', stroke: C.muted });
+      if (i % 4 === 0 || i === m.Lm1) s.text(cx + 6, cy + 24, String(i), { size: 16, align: 'center', stroke: C.muted });
     }
-    s.text(x + 60, y + 245, 'r̂_{0} ... r̂_{27}: every layer gives its own candidate', { size: 20 });
-    const sep = viz?.separation ? viz.separation.slice(1) : Array.from({ length: 28 }, (_, i) => 3 * Math.exp(-(((i - 15) / 7) ** 2)) + 0.5);
+    s.text(x + 60, y + 245, `r̂_{0} ... r̂_{${m.Lm1}}: every layer gives its own candidate`, { size: 20 });
+    const sep = viz?.separation ? viz.separation.slice(1) : Array.from({ length: m.L }, (_, i) => 3 * Math.exp(-(((i - 15) / 7) ** 2)) + 0.5);
     const mx = Math.ceil(Math.max(...sep));
     chart(s, x + 110, y + 330, 620, 270, {
-      xr: [0, 27], yr: [0, mx], xticks: [0, 7, 14, 21, 27], yticks: [0, Math.round(mx / 2), mx],
+      xr: [0, m.Lm1], yr: [0, mx], xticks: [0, Math.round(m.Lm1 / 4), Math.round(m.Lm1 / 2), Math.round((3 * m.Lm1) / 4), m.Lm1], yticks: [0, Math.round(mx / 2), mx],
       line: sep.map((v, i) => [i, v]), points: sep.map((v, i) => ({ x: i, y: v, size: 8, fill: C.blue })),
       xlabel: 'layer', ylabel: 'how cleanly r splits the piles (d′)',
     });

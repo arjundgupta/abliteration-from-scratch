@@ -66,11 +66,11 @@ That one line is the whole of abliteration. The rest of this page is about *whic
 Write the edit as an update:
 
 ::: drawing
-The violet row $A$ slides in and meets the pink column $B$: their outer product is the full rank-1 update, stored as $1536 + k$ numbers.
+The violet row $A$ slides in and meets the pink column $B$: their outer product is the full rank-1 update, stored as $d + k$ numbers.
 :::
 
 $$
-W' = W + BA, \qquad B = -w\,\hat r \;\in \mathbb{R}^{1536\times 1}, \qquad A = \hat r^\top W \;\in \mathbb{R}^{1\times k}
+W' = W + BA, \qquad B = -w\,\hat r \;\in \mathbb{R}^{d\times 1}, \qquad A = \hat r^\top W \;\in \mathbb{R}^{1\times k}
 $$
 
 An outer product of a column and a row: rank one. So instead of overwriting $W$, keep $(B, A)$ as an adapter and compute $y = Wx + B(Ax)$. To try the next trial's parameters, delete the adapters; the original weights were never touched.
@@ -108,6 +108,8 @@ A variant worth knowing: **MPOA** (norm-preserving abliteration, from Jim Lai's 
 
 ## Does it work?
 
-Jumping ahead to the edit our optimizer eventually picks (trial 48): the same held-out prompts, projected onto the same $\hat r$, through the edited model. The harmful pile slides most of the way to the harmless side: its average drops from 1.0 to 0.27, and not one of the 100 harmful prompts stays past the halfway mark (90 did before). All five labelled examples are answered after the edit.
+Jumping ahead to the best edit our optimizer finds (trial 82): the same held-out prompts, projected onto the same $\hat r$, through the edited model. The harmful pile collapses onto the harmless side: its average drops from 1.00 to 0.07, and not one of the 100 harmful prompts stays past the halfway mark (97 did before). All five labelled examples are answered after the edit.
+
+And yet 40 of those 100 harmful prompts are still refused. The edit removed what this direction carries; on {{m.short}} that isn't all of refusal. Keep that in mind for the results.
 
 Toggle between the two models with the buttons.

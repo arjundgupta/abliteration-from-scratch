@@ -1,6 +1,6 @@
 // TPE, one knob at a time. The objective is real: refusals left after ablating
 // layer x's direction everywhere (our layer sweep), linearly interpolated.
-import { el, html, frame, surface, clear, C, axes, parzen, rng, button, slider } from './_ui.js';
+import { el, html, frame, surface, clear, C, axes, parzen, rng, button, slider, curve } from './_ui.js';
 
 const PHASES = ['startup', 'split', 'densities', 'candidates', 'ratio', 'run'];
 
@@ -69,8 +69,8 @@ export default async function (root, ctx) {
     const top = { y: 18, h: h * 0.44 }, bot = { y: h * 0.6, h: h * 0.3 };
     const xs = (x) => m.l + (x / XMAX) * W;
     const ys = (v) => top.y + (1 - v) * top.h;
-    axes(s.svg, { x: m.l, y: top.y, w: W, h: top.h, xs, ys, xticks: [0, 5, 10, 15, 20, 25], yticks: [0, 0.5, 1], ylabel: 'refusals left (lower is better)', yfmt: (v) => Math.round(v * 100) });
-    if (showTruth) el('path', { d: rows.map((r, i) => `${i ? 'L' : 'M'}${xs(i)},${ys(r.refusals)}`).join(' '), fill: 'none', stroke: '#c9c7c1', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, s.svg);
+    axes(s.svg, { x: m.l, y: top.y, w: W, h: top.h, xs, ys, xticks: Array.from({ length: Math.floor(XMAX / 5) + 1 }, (_, i) => i * 5), yticks: [0, 0.5, 1], ylabel: 'refusals left (lower is better)', yfmt: (v) => Math.round(v * 100) });
+    if (showTruth) el('path', { d: curve(rows.map((r, i) => [i, r.refusals]), xs, ys), fill: 'none', stroke: '#c9c7c1', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, s.svg);
     if (show.split) {
       el('line', { x1: m.l, x2: m.l + W, y1: ys(ystar), y2: ys(ystar), stroke: C.bad, 'stroke-dasharray': '5 4', 'stroke-width': 1.3 }, s.svg);
       el('text', { x: m.l + W, y: ys(ystar) - 6, 'text-anchor': 'end', 'font-size': 10.5, fill: C.bad }, s.svg).textContent = `y*: best ${Math.round(gamma * 100)}% above this line`;
@@ -102,7 +102,7 @@ export default async function (root, ctx) {
     if (show.ratio) {
       const rmin = Math.min(...rv), rmax = Math.max(...rv);
       const yr = (v) => bot.y + bot.h - ((v - rmin) / (rmax - rmin + 1e-9)) * bot.h * 0.95;
-      el('path', { d: rv.map((v, k) => `${k ? 'L' : 'M'}${xs((k / N) * XMAX)},${yr(v)}`).join(' '), fill: 'none', stroke: C.opt, 'stroke-width': 2.2 }, s.svg);
+      el('path', { d: curve(rv.map((v, k) => [(k / N) * XMAX, v]), xs, yr), fill: 'none', stroke: C.opt, 'stroke-width': 2.2 }, s.svg);
       el('text', { x: m.l + W, y: bot.y - 10, 'text-anchor': 'end', 'font-size': 10.5, fill: C.optInk, 'letter-spacing': '.06em' }, s.svg).textContent = 'LOG l(x) − LOG g(x)';
       if (next !== null) {
         el('line', { x1: xs(next), x2: xs(next), y1: top.y, y2: bot.y + bot.h, stroke: C.opt, 'stroke-width': 1.3, 'stroke-dasharray': '2 3' }, s.svg);

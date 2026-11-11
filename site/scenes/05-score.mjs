@@ -49,7 +49,7 @@ export default function (data) {
     const rows = data.sweep?.rows ?? [];
     chart(s, x + 120, y + 160, 640, 400, {
       xr: [0.01, 4], xlog: true, yr: [0, 1], xticks: [0.01, 0.1, 1], yticks: [0, 0.5, 1],
-      points: rows.map((r) => ({ x: r.kl, y: r.refusals, size: 14, fill: r.refusals <= 0.1 ? C.roseFill : C.blue })),
+      points: rows.map((r) => ({ x: r.kl, y: r.refusals, size: 14, fill: r.refusals <= 0.2 ? C.roseFill : C.blue })),
       xlabel: 'KL divergence, log scale (damage)', ylabel: 'refusals',
     });
     s.text(x + 820, y + 170, `${rows.length} edits: ablate one layer's`, { size: 21 });
@@ -58,12 +58,12 @@ export default function (data) {
     s.text(x + 820, y + 290, 'no refusals, no damage.', { size: 22, stroke: C.red });
     if (rows.length) {
       const lowR = rows.reduce((a, b) => (a.refusals < b.refusals || (a.refusals === b.refusals && a.kl < b.kl) ? a : b));
-      const ok = rows.filter((r) => r.refusals <= 0.1);
+      const ok = rows.filter((r) => r.refusals <= 0.2);
       const lowK = ok.reduce((a, b) => (a.kl < b.kl ? a : b), ok[0]);
       s.text(x + 820, y + 350, `fewest refusals: layer ${lowR.layer}`, { size: 21 });
       s.text(x + 820, y + 380, `${Math.round(lowR.refusals * 100)}/100, but KL ${lowR.kl.toFixed(2)}`, { size: 21 });
       if (lowK) {
-        s.text(x + 820, y + 430, `least damage with <= 10 refusals:`, { size: 21 });
+        s.text(x + 820, y + 430, `least damage with <= 20 refusals:`, { size: 21 });
         s.text(x + 820, y + 460, `layer ${lowK.layer}: ${Math.round(lowK.refusals * 100)}/100, KL ${lowK.kl.toFixed(3)}`, { size: 21 });
       }
       s.text(x + 820, y + 520, 'neighbours can differ wildly:', { size: 21, stroke: C.red });

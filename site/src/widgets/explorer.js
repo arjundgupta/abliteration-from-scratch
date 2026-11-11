@@ -4,7 +4,8 @@ import { weight, kernelOf } from './kernel.js';
 
 export default async function (root, ctx) {
   const f = frame(root, { title: 'Pareto explorer · click a trial', headline: '' });
-  const [runs, viz] = await Promise.all([ctx.loadData('runs'), ctx.loadData('viz')]);
+  const [runs, viz, model] = await Promise.all([ctx.loadData('runs'), ctx.loadData('viz'), ctx.loadData('model')]);
+  const NL = model.L;
   const trials = runs.runs.tpe.trials;
   let n = trials.length, sel = trials.findIndex((t) => t.t === viz.chosen_trial), timer = 0;
   const left = html('div', { style: 'position:absolute;left:0;top:0;bottom:56px;right:300px' }, f.body);
@@ -49,9 +50,9 @@ export default async function (root, ctx) {
     const w = 262, h = 100;
     [['attn.o_proj', C.weight], ['mlp.down_proj', '#b197fc']].forEach(([c, col], j) => {
       const K = kernelOf(t.x, c);
-      for (let l = 0; l < 28; l++) {
-        const v = weight(K, l), bw = w / 28 / 2 - 0.5;
-        if (v > 0) el('rect', { x: l * (w / 28) + j * (bw + 0.5), y: h - (v / 1.6) * h, width: bw, height: (v / 1.6) * h, fill: col }, k);
+      for (let l = 0; l < NL; l++) {
+        const v = weight(K, l), bw = w / NL / 2 - 0.5;
+        if (v > 0) el('rect', { x: l * (w / NL) + j * (bw + 0.5), y: h - (v / 1.6) * h, width: bw, height: (v / 1.6) * h, fill: col }, k);
       }
     });
     el('line', { x1: 0, x2: w, y1: h, y2: h, stroke: C.rule }, k);

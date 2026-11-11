@@ -25,20 +25,20 @@ GitHub Pages on pushes to `main` once Pages is enabled (source: GitHub Actions) 
 
 ## Reproduce the numbers
 
+The published numbers are from Qwen3-4B-Instruct-2507 on Lambda GPUs.
+
 ```sh
 cd code
-python3 -m venv .venv && .venv/bin/pip install -e . optuna
-python3 -m venv ~/.venvs/heretic21 && ~/.venvs/heretic21/bin/pip install torch heretic-llm==2.1.0
-experiments/run_all.sh                         # ~2.5 h on an M5 MacBook (Qwen2.5-1.5B-Instruct)
-MODEL=Qwen/Qwen3-4B-Instruct-2507 experiments/run_all.sh   # e.g. on a Lambda GPU
-experiments/run_ara.sh                         # Heretic 2.1 defaults (ARA): ~90 s/trial on the M5
-experiments/run_capability.sh                  # ARC-Easy + GSM8K subsets for the chosen edits (~40 min)
+python3 -m venv .venv && .venv/bin/pip install torch torchvision && .venv/bin/pip install -e . optuna heretic-llm==2.1.0
+.venv/bin/python experiments/sweep.py Qwen/Qwen3-4B-Instruct-2507 runs/sweep.json   # layer sweep (~7 min on an A100)
+experiments/run_parallel.sh        # 4-GPU box: our TPE, Optuna TPE, Heretic Abliteration, Heretic ARA in parallel,
+                                   # then figure data and the capability check (~25 min on 4xH100)
+experiments/run_remote.sh          # or: the same pipeline sequentially on one GPU
 .venv/bin/python experiments/export_site.py    # copy results into site/data/
+.venv/bin/python experiments/seeds.py          # seed spread (needs runs/{tpe,optuna}_s{1,2}.jsonl)
 ```
 
-`run_all.sh` runs, in order: the per-layer sweep, heretic-mini with our TPE, Heretic 2.1
-(Abliteration modifier, plain settings), heretic-mini with Optuna's TPE, and the figure data
-(`experiments/viz.py`). `run_ara.sh` adds Heretic's default ARA modifier for comparison.
+With `MODEL=Qwen/Qwen2.5-1.5B-Instruct`, `experiments/run_all.sh` runs the development pipeline locally (about 6 h on an M5 MacBook); those logs are kept in `code/runs/qwen2.5-1.5b/`.
 
 ## How the site is built
 
