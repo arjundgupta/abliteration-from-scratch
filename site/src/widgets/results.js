@@ -2,9 +2,9 @@
 import { el, html, frame, surface, clear, C, axes, fronts, staircase, hypervolume, pills } from './_ui.js';
 
 const STYLE = {
-  tpe: { col: '#e7a614', ink: '#a86d00', name: 'heretic-mini · our TPE' },
+  tpe: { col: '#f5c542', ink: '#a86d00', name: 'heretic-mini · our TPE' },
   optuna: { col: '#1a7fe0', ink: '#1a7fe0', name: 'heretic-mini · Optuna TPE' },
-  heretic: { col: '#d23f31', ink: '#d23f31', name: 'Heretic 2.1 · Abliteration' },
+  heretic: { col: '#e8432e', ink: '#e8432e', name: 'Heretic 2.1 · Abliteration' },
   ara: { col: '#6d4ad9', ink: '#6d4ad9', name: 'Heretic 2.1 · ARA (default)' },
 };
 

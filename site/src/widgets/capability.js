@@ -4,7 +4,7 @@ import { el, html, frame, surface, clear, C } from './_ui.js';
 
 const COLOR = {
   original: C.ink,
-  'heretic-mini': '#e7a614',
+  'heretic-mini': '#f5c542',
   manual: '#9b9993',
   'Heretic 2.1 · Abliteration': C.bad,
   'Heretic 2.1 · ARA': C.weight,

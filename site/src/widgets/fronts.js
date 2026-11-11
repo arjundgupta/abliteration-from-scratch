@@ -1,7 +1,7 @@
 // Dominance, fronts, hypervolume, on the real trials.
 import { el, frame, surface, clear, C, axes, fronts, staircase, hypervolume } from './_ui.js';
 
-const FRONT_COLORS = ['#1a1a1a', '#6d4ad9', '#1a7fe0', '#13795b'];
+const FRONT_COLORS = ['#1a1a1a', '#6d4ad9', '#1a7fe0', '#0f8a5f'];
 
 export default async function (root, ctx) {
   const f = frame(root, { title: 'Our 100 trials · refusals vs KL', headline: '' });
@@ -41,7 +41,7 @@ export default async function (root, ctx) {
         let d = `M${xs(front[0][0])},${ys(ref[1])}`;
         front.forEach((p, k) => { d += ` L${xs(p[0])},${ys(k ? front[k - 1][1] : ref[1])} L${xs(p[0])},${ys(p[1])}`; });
         d += ` L${xs(ref[0])},${ys(front[front.length - 1][1])} L${xs(ref[0])},${ys(ref[1])}Z`;
-        el('path', { d, fill: 'rgba(231,166,20,.22)', stroke: 'none' }, g);
+        el('path', { d, fill: 'rgba(245,197,66,.22)', stroke: 'none' }, g);
         el('circle', { cx: xs(ref[0]), cy: ys(ref[1]), r: 5, fill: C.ink }, g);
         el('text', { x: xs(ref[0]) - 8, y: ys(ref[1]) - 10, 'text-anchor': 'end', 'font-size': 11, fill: C.ink }, g).textContent = 'reference point';
         const hv = hypervolume(front, ref);

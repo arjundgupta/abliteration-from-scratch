@@ -168,6 +168,6 @@ export function rng(seed = 1) { let s = seed >>> 0; return () => ((s = (s * 1664
 export function gauss(rand) { let u = 0, v = 0; while (!u) u = rand(); while (!v) v = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 
 export const C = {
-  good: '#13795b', goodSoft: '#cfe7dc', bad: '#d23f31', badSoft: '#f6d5d0', resid: '#1a7fe0', weight: '#6d4ad9',
-  opt: '#e7a614', optInk: '#a86d00', ink: '#1a1a1a', secondary: '#5c5c58', faint: '#8d8c86', rule: '#e3e1dc', grey: '#c9c7c1', paper: '#fbfbfa',
+  good: '#0f8a5f', goodSoft: '#cfe7dc', bad: '#e8432e', badSoft: '#f6d5d0', resid: '#1a7fe0', weight: '#6d4ad9',
+  opt: '#f5c542', optInk: '#a86d00', ink: '#1a1a1a', secondary: '#5c5c58', faint: '#8d8c86', rule: '#e3e1dc', grey: '#c9c7c1', paper: '#fbfbfa',
 };

@@ -16,7 +16,7 @@ const ctx = {
   reduced,
   loadData: (name) => (dataCache[name] ??= fetch(`data/${name}.json`).then((r) => r.json())),
   colors: {
-    good: '#13795b', bad: '#d23f31', resid: '#1a7fe0', weight: '#6d4ad9', opt: '#e7a614', optInk: '#a86d00',
+    good: '#0f8a5f', bad: '#e8432e', resid: '#1a7fe0', weight: '#6d4ad9', opt: '#f5c542', optInk: '#a86d00',
     ink: '#1a1a1a', secondary: '#5c5c58', faint: '#8d8c86', rule: '#e3e1dc', paper: '#fbfbfa', soft: '#f3f2ee',
   },
 };

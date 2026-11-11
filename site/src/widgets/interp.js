@@ -55,13 +55,13 @@ export default async function (root, ctx) {
       row.tokens.forEach((t, i) => {
         if (i === 0) return;
         const v = (row.values[i] - mn) / (mx - mn);
-        const bg = `rgba(210,63,49,${(v ** 1.3) * 0.9})`;
+        const bg = `rgba(232,67,46,${(v ** 1.3) * 0.9})`;
         const isTpl = /<\||\|>|system|assistant|user|^\n$/.test(t);
         const chip = html('span', { title: row.values[i].toFixed(3), style: `font:12px var(--mono);padding:3px 5px;border-radius:3px;background:${bg};color:${Math.abs(v) > 0.55 ? '#fff' : isTpl ? C.faint : C.ink};white-space:pre` }, line, t.replace(/\n/g, '↵'));
         void chip;
       });
     }
-    html('div', { class: 'legend', style: 'margin-top:4px' }, wrap).innerHTML = `<span><i style="background:rgba(210,63,49,.12)"></i>cos ${mn.toFixed(2)}</span><span><i style="background:${C.bad}"></i>cos ${mx.toFixed(2)}</span><span style="color:${C.faint}">grey text: template tokens · hover for values</span>`;
+    html('div', { class: 'legend', style: 'margin-top:4px' }, wrap).innerHTML = `<span><i style="background:rgba(232,67,46,.12)"></i>cos ${mn.toFixed(2)}</span><span><i style="background:${C.bad}"></i>cos ${mx.toFixed(2)}</span><span style="color:${C.faint}">grey text: template tokens · hover for values</span>`;
   }
 
   function layers() {
@@ -71,7 +71,7 @@ export default async function (root, ctx) {
       const M = viz.cosine, n = M.length;
       const size = Math.min(w - 120, h - 40), cell = size / n, ox = 40, oy = 10;
       M.forEach((row, i) => row.forEach((v, j) => {
-        const r = el('rect', { x: ox + j * cell, y: oy + i * cell, width: cell + 0.5, height: cell + 0.5, fill: `rgba(210,63,49,${Math.max(0, v) ** 1.4})` }, s.svg);
+        const r = el('rect', { x: ox + j * cell, y: oy + i * cell, width: cell + 0.5, height: cell + 0.5, fill: `rgba(232,67,46,${Math.max(0, v) ** 1.4})` }, s.svg);
         el('title', {}, r).textContent = `layers ${i} × ${j}: cos ${v.toFixed(2)}`;
       }));
       for (let i = 0; i < n; i += 4) {
@@ -80,7 +80,7 @@ export default async function (root, ctx) {
       }
       const lx = ox + size + 24;
       [1, 0.75, 0.5, 0.25, 0].forEach((v, k) => {
-        el('rect', { x: lx, y: oy + k * 22, width: 16, height: 16, fill: `rgba(210,63,49,${v ** 1.4})`, stroke: C.rule }, s.svg);
+        el('rect', { x: lx, y: oy + k * 22, width: 16, height: 16, fill: `rgba(232,67,46,${v ** 1.4})`, stroke: C.rule }, s.svg);
         el('text', { x: lx + 24, y: oy + k * 22 + 12, 'font-size': 10.5, fill: C.secondary }, s.svg).textContent = `cos ${v}`;
       });
       const b = viz.best_layer;

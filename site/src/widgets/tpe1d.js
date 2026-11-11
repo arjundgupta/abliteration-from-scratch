@@ -91,7 +91,7 @@ export default async function (root, ctx) {
     el('text', { x: m.l, y: bot.y - 10, 'font-size': 10.5, fill: C.secondary, 'letter-spacing': '.08em' }, s.svg).textContent = 'DENSITIES OVER x';
     if (show.dens) {
       el('path', { d: `M${xs(0)},${bot.y + bot.h} ` + gv.map((v, k) => `L${xs((k / N) * XMAX)},${yd(v)}`).join(' ') + ` L${xs(XMAX)},${bot.y + bot.h}Z`, fill: '#ecebe6', stroke: '#a9a7a1', 'stroke-width': 1.4 }, s.svg);
-      el('path', { d: `M${xs(0)},${bot.y + bot.h} ` + lv.map((v, k) => `L${xs((k / N) * XMAX)},${yd(v)}`).join(' ') + ` L${xs(XMAX)},${bot.y + bot.h}Z`, fill: 'rgba(19,121,91,.14)', stroke: C.good, 'stroke-width': 2 }, s.svg);
+      el('path', { d: `M${xs(0)},${bot.y + bot.h} ` + lv.map((v, k) => `L${xs((k / N) * XMAX)},${yd(v)}`).join(' ') + ` L${xs(XMAX)},${bot.y + bot.h}Z`, fill: 'rgba(15,138,95,.14)', stroke: C.good, 'stroke-width': 2 }, s.svg);
       const li = lv.indexOf(Math.max(...lv));
       el('text', { x: xs((li / N) * XMAX) + 8, y: yd(lv[li]) + 4, 'font-size': 12, fill: C.good, 'font-weight': 600 }, s.svg).textContent = 'l(x)';
       const gi = gv.indexOf(Math.max(...gv));
