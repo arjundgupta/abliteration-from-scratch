@@ -16,3 +16,6 @@ code/experiments/heretic/*.log
 code/runs/**/*.pt
 code/runs/**/*.log
 site/heretic-from-scratch-site.zip
+
+# third-party style reference screenshots: kept locally, not published
+assets/style-refs/

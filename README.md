@@ -20,8 +20,8 @@ npm install
 npm run dev          # builds to site/dist and serves http://localhost:8642
 ```
 
-`site/dist/` is a static site: deploy it anywhere. `.github/workflows/pages.yml` publishes it to
-GitHub Pages on pushes to `main` once Pages is enabled (source: GitHub Actions) in the repo settings.
+`site/dist/` is a static site: deploy it anywhere. `.github/workflows/pages.yml` can publish it to
+GitHub Pages: enable Pages (source: GitHub Actions) in the repo settings, then run the workflow by hand.
 
 ## Reproduce the numbers
 
