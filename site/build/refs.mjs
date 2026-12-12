@@ -14,7 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const REPO_URL = 'https://github.com/arjundgupta/abliteration-from-scratch';
+export const REPO_URL = 'https://github.com/arjundgupta/motpe-from-scratch';
 
 const UPSTREAM = {
   heretic: { root: '/tmp/abl-research/heretic-src', url: 'https://github.com/p-e-w/heretic/blob/4f89482c0d63f2552a582215939910f9f45a3e5f', label: 'How Heretic does it' },  // v2.1.0

@@ -1,4 +1,4 @@
-# Building Heretic
+# Multi-Objective Tree-Structured Parzen Estimator (MOTPE)
 
 I rebuilt [Heretic](https://github.com/p-e-w/heretic) to see how much of a chat model's refusal behavior I could change with a single direction in activation space. I wrote the optimizer from scratch and compared it with Optuna on two Qwen models.
 
