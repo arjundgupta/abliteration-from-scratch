@@ -119,7 +119,22 @@ export class Scene {
     this.elements = [];
     this.panels = {};
     this.panelInfo = {};
+    this.parts = {};
+    this.curPart = null;
     this.n = 0;
+  }
+
+  /**
+   * A named part of a drawing, for the page's text marks: elements drawn while a part is open carry its id, and a
+   * word in the text marked with [words](part:id) highlights them. part(id, color, fn) tags what fn draws;
+   * part(id, color) opens it until part(null).
+   */
+  part(id, color, fn) {
+    if (id) this.parts[id] = { color: color ?? this.parts[id]?.color ?? C.ink };
+    const prev = this.curPart;
+    this.curPart = id;
+    if (fn) { fn(); this.curPart = prev; }
+    return this;
   }
 
   _base(type, x, y, w, h, o = {}) {
@@ -132,6 +147,7 @@ export class Scene {
       seed: o.seed ?? hashSeed(`${this.name}:${this.n++}`), version: 1, versionNonce: 0,
       isDeleted: false, boundElements: null, updated: 1, link: null, locked: false,
     };
+    if (this.curPart) el.part = this.curPart;
     if (o.data) el.customData = o.data;
     if (o.anim) el.customData = { ...(el.customData || {}), anim: o.anim };
     this.elements.push(el);
@@ -171,7 +187,7 @@ export class Scene {
     let ty = y;
     if (o.valign === 'middle') ty = y - height / 2;
     if (o.shape) {
-      // a yellow sticky-note tag behind a tensor shape (PLAN.md §3: "yellow shape tags")
+      // a yellow sticky-note tag behind a tensor shape
       this.rect(tx - 8, ty - 3, width + 16, height + 6, { fill: C.yellow, stroke: '#e0b400', strokeWidth: 1.2, roughness: 0.7 });
     }
     const el = this._base('text', tx, ty, width, height, { round: false, ...o, fill: 'transparent' });
@@ -184,13 +200,19 @@ export class Scene {
 
   // ---- higher-level pieces (the genie / kuant vocabulary)
 
-  /** A step panel: hand-drawn rounded frame, pink title tag, optional red question. */
+  /**
+   * A step panel. The title and question are kept as metadata (the page shows them as the figure's
+   * heading and caption); the drawing itself is frameless so only the diagram is on the canvas.
+   * Pass { frame: true } for the old hand-drawn frame + pink title tag.
+   */
   panel(id, x, y, w, h, o = {}) {
-    this.rect(x, y, w, h, { fill: C.white, strokeWidth: 2.5, roughness: 1.2, ...o.frame });
-    if (o.title) this.tag(x + 26, y + 24, o.title, { size: 28, fill: o.tagFill ?? C.pink });
-    if (o.question) {
-      const tw = o.title ? measure(o.title, effSize(28)).width + 60 : 0;
-      this.text(x + 26 + tw + 28, y + 30, o.question, { size: 30, stroke: C.red });
+    if (o.frame === true || (o.frame && typeof o.frame === 'object')) {
+      this.rect(x, y, w, h, { fill: C.white, strokeWidth: 2.5, roughness: 1.2, ...(typeof o.frame === 'object' ? o.frame : {}) });
+      if (o.title) this.tag(x + 26, y + 24, o.title, { size: 28, fill: o.tagFill ?? C.pink });
+      if (o.question) {
+        const tw = o.title ? measure(o.title, effSize(28)).width + 60 : 0;
+        this.text(x + 26 + tw + 28, y + 30, o.question, { size: 30, stroke: C.red });
+      }
     }
     this.panels[id] = [x, y, w, h];
     this.panelInfo[id] = { title: o.title ?? '', question: o.question ?? '' };
@@ -201,7 +223,7 @@ export class Scene {
    * Shrink every panel frame to its content (no empty bands at the bottom or right), then re-pack the
    * panels down the column with an even gap. Narrower panels also zoom in further when the camera fits them.
    */
-  compact({ pad = 44, gap = 90, minW = 640 } = {}) {
+  compact({ pad = 36, gap = 160 } = {}) {
     const box = (el) => {
       if (el.points) {
         const xs = el.points.map((p) => el.x + p[0]), ys = el.points.map((p) => el.y + p[1]);
@@ -214,21 +236,24 @@ export class Scene {
     for (const el of this.elements) {
       const [x0, y0, x1, y1] = box(el), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
       const id = ids.find((k) => { const [x, y, w, h] = this.panels[k]; return cx >= x && cx <= x + w && cy >= y && cy <= y + h; });
-      if (id) owner.set(el, id);
+      if (id) { owner.set(el, id); el.panel = id; }
     }
     let cursor = null;
     for (const id of ids) {
       const [x, y, w, h] = this.panels[id];
       const mine = this.elements.filter((el) => owner.get(el) === id);
       const frame = mine.find((el) => el.type === 'rectangle' && el.x === x && el.y === y && el.width === w && el.height === h);
-      let r = x, b = y;
-      for (const el of mine) if (el !== frame) { const bb = box(el); r = Math.max(r, bb[2]); b = Math.max(b, bb[3]); }
-      const nw = Math.min(w, Math.max(minW, r - x + pad)), nh = Math.min(h, b - y + pad);
-      const ny = cursor === null ? y : cursor;
-      const dy = ny - y;
+      // the panel's box becomes the tight box around what is drawn in it (plus padding)
+      let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+      for (const el of mine) if (el !== frame) { const bb = box(el); l = Math.min(l, bb[0]); t = Math.min(t, bb[1]); r = Math.max(r, bb[2]); b = Math.max(b, bb[3]); }
+      if (!isFinite(l)) { l = x; t = y; r = x + w; b = y + h; }
+      const top = frame ? y : t - pad, left = frame ? x : l - pad;
+      const nw = frame ? Math.min(w, r - x + pad) : r - l + 2 * pad, nh = frame ? Math.min(h, b - y + pad) : b - t + 2 * pad;
+      const ny = cursor === null ? top : cursor;
+      const dy = ny - top;
       for (const el of mine) el.y += dy;
       if (frame) { frame.width = nw; frame.height = nh; }
-      this.panels[id] = [x, ny, nw, nh];
+      this.panels[id] = [left, ny, nw, nh];
       cursor = ny + nh + gap;
     }
     return this;
@@ -348,7 +373,7 @@ export class Scene {
   }
 
   toExcalidraw() {
-    const els = this.elements.map((e) => (e.type === 'text' ? { ...e, text: plain(e.text), originalText: plain(e.text) } : e));
+    const els = this.elements.map(({ part, panel, ...e }) => (e.type === 'text' ? { ...e, text: plain(e.text), originalText: plain(e.text) } : e));
     return { type: 'excalidraw', version: 2, source: 'heretic-from-scratch', elements: els, appState: { viewBackgroundColor: '#ffffff', gridSize: null }, files: {} };
   }
 }
@@ -429,27 +454,26 @@ function arrowheadPaths(el) {
   return drawablePaths(gen.line(a[0], a[1], x2, y2, o), el) + drawablePaths(gen.line(b[0], b[1], x2, y2, { ...o, seed: o.seed + 1 }), el);
 }
 
-// SMIL animation for an element, from customData.anim. SMIL (unlike CSS) also runs inside
-// the <use> copies the page makes for the dim-and-lift camera.
-function smil(el) {
+// Motion for an element, from customData.anim. Nothing plays on a timer (no SMIL): a pulse is drawn still, and a
+// move or slide is written as data attributes that the page turns into a position from the scroll.
+function motion(el) {
   const a = el.customData?.anim;
-  if (!a) return '';
-  const dur = a.dur ?? 2.4, begin = a.begin ?? 0;
-  if (a.type === 'pulse') return `<animate attributeName="opacity" values="${a.from ?? 1};${a.to ?? 0.25};${a.from ?? 1}" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>`;
-  if (a.type === 'move') {
-    const kt = a.hold ? ` keyTimes="0;${a.hold};1"` : '';
-    const vals = a.hold ? `0 0;${a.dx} ${a.dy};${a.dx} ${a.dy}` : `0 0;${a.dx} ${a.dy}`;
-    const op = a.fade ? `<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.85;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>` : '';
-    return `<animateTransform attributeName="transform" type="translate" additive="sum" values="${vals}"${kt} dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>${op}`;
-  }
-  if (a.type === 'slide') return `<animateTransform attributeName="transform" type="translate" additive="sum" values="${a.dx} ${a.dy};0 0;0 0" keyTimes="0;0.35;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1" keyTimes="0;0.35;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>`;
-  return '';
+  if (!a || a.type === 'pulse') return '';
+  const f = (v) => +(+v).toFixed(2);
+  return ` data-anim="${a.type}" data-dx="${f(a.dx ?? 0)}" data-dy="${f(a.dy ?? 0)}" data-phase="${f((a.begin ?? 0) / (a.dur ?? 2.4))}"${a.hold ? ` data-hold="${f(a.hold)}"` : ''}${a.fade ? ' data-fade="1"' : ''}`;
 }
 
 export function renderSVG(scene, pad = 40) {
-  let body = '';
+  // elements are grouped by panel (<g data-panel>), so the page can show one panel at a time
+  const groups = new Map();
+  const add = (el, svg) => { const k = el.panel ?? ''; groups.set(k, (groups.get(k) ?? '') + svg); };
+  const partBox = {};
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   const grow = (x, y, w, h) => { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x + w); maxY = Math.max(maxY, y + h); };
+  const growPart = (id, panel, x, y, w, h) => {
+    const b = (partBox[id] ??= { panel, box: [Infinity, Infinity, -Infinity, -Infinity] }).box;
+    b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x + w); b[3] = Math.max(b[3], y + h);
+  };
   for (const el of scene.elements) {
     let inner = '';
     const cx = el.x + el.width / 2, cy = el.y + el.height / 2;
@@ -464,20 +488,29 @@ export function renderSVG(scene, pad = 40) {
       inner = drawablePaths(d, el);
       if (el.type === 'arrow' && el.endArrowhead) inner += arrowheadPaths(el);
     } else if (el.type === 'text') {
-      body += `<g opacity="${el.opacity / 100}">${renderText(el)}${smil(el)}</g>`;
+      add(el, `<g opacity="${el.opacity / 100}"${el.part ? ` data-p="${el.part}"` : ''}${motion(el)}>${renderText(el)}</g>`);
       grow(el.x, el.y, el.width, el.height);
+      if (el.part) growPart(el.part, el.panel, el.x, el.y, el.width, el.height);
       continue;
     }
     const tx = el.type === 'line' || el.type === 'arrow' ? `translate(${el.x.toFixed(1)} ${el.y.toFixed(1)})` : `translate(${el.x.toFixed(1)} ${el.y.toFixed(1)})`;
     const rot = el.angle ? ` rotate(${((el.angle * 180) / Math.PI).toFixed(2)} ${(el.width / 2).toFixed(1)} ${(el.height / 2).toFixed(1)})` : '';
-    body += `<g transform="${tx}${rot}"${el.opacity !== 100 ? ` opacity="${el.opacity / 100}"` : ''}>${inner}${smil(el)}</g>`;
+    add(el, `<g transform="${tx}${rot}"${el.opacity !== 100 ? ` opacity="${el.opacity / 100}"` : ''}${el.part ? ` data-p="${el.part}"` : ''}${motion(el)}>${inner}</g>`);
     if (el.type === 'line' || el.type === 'arrow') {
-      for (const [px, py] of el.points) grow(el.x + px, el.y + py, 0, 0);
-    } else grow(el.x, el.y, el.width, el.height);
+      for (const [px, py] of el.points) { grow(el.x + px, el.y + py, 0, 0); if (el.part) growPart(el.part, el.panel, el.x + px, el.y + py, 0, 0); }
+    } else { grow(el.x, el.y, el.width, el.height); if (el.part) growPart(el.part, el.panel, el.x, el.y, el.width, el.height); }
     void cx; void cy;
   }
   minX -= pad; minY -= pad; maxX += pad; maxY += pad;
   const w = maxX - minX, h = maxY - minY;
+  let body = '';
+  for (const [k, g] of groups) body += k ? `<g data-panel="${k}">${g}</g>` : g;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX.toFixed(0)} ${minY.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}">${body}</svg>`;
-  return { svg, viewBox: [minX, minY, w, h], panels: scene.panels, info: scene.panelInfo };
+  const parts = {};
+  for (const [id, p] of Object.entries(scene.parts)) {
+    const pb = partBox[id];
+    if (!pb) continue;   // declared but nothing drawn under it
+    parts[id] = { color: p.color, panel: pb.panel, box: [pb.box[0], pb.box[1], pb.box[2] - pb.box[0], pb.box[3] - pb.box[1]].map((v) => Math.round(v)) };
+  }
+  return { svg, viewBox: [minX, minY, w, h], panels: scene.panels, info: scene.panelInfo, parts };
 }

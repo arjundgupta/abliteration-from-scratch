@@ -14,6 +14,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+export const REPO_URL = 'https://github.com/arjundgupta/abliteration-from-scratch';
+
 const UPSTREAM = {
   heretic: { root: '/tmp/abl-research/heretic-src', url: 'https://github.com/p-e-w/heretic/blob/4f89482c0d63f2552a582215939910f9f45a3e5f', label: 'How Heretic does it' },  // v2.1.0
   optuna: { root: '/tmp/abl-research/optuna5', url: 'https://github.com/optuna/optuna/blob/01ddd17ab9f36c3d2817aed9afe376e1cb047d35', label: 'How Optuna does it' },  // v5.0.0
@@ -109,9 +111,9 @@ export function makeRefs({ projectRoot, cachePath, hljs, md, esc }) {
     if (more > 0) body = [...body.slice(0, MAX_LINES), `${langOf(file) === 'python' || langOf(file) === 'bash' || langOf(file) === 'ini' ? '#' : '//'} … ${more} more lines in ${path.basename(file)}`];
     const lang = langOf(file);
     const html = hangingLines(hljs.highlight(body.join('\n'), { language: lang }).value, body);
-    const anchor = file.replace(/^code\//, '').replace(/[^a-z0-9]+/gi, '-');
+    const href = `${REPO_URL}/blob/main/${file}#L${s + 1}-L${e + 1}`;
     const where = `${file.replace(/^code\/src\//, '').replace(/^code\//, '')} · L${s + 1}–${e + 1}`;
-    const head = `<div class="code-title"><span>${esc(title || where)}</span>${file.startsWith('code/') ? `<a class="code-src" href="code/#${anchor}">${esc(title ? where : 'source')}</a>` : `<span class="code-src">${esc(where)}</span>`}</div>`;
+    const head = `<div class="code-title"><span>${esc(title || where)}</span>${file.startsWith('code/') ? `<a class="code-src" href="${esc(href)}">${esc(title ? where : 'source')}</a>` : `<span class="code-src">${esc(where)}</span>`}</div>`;
     return `<figure class="code excerpt">${head}<pre><code class="hljs language-${lang}">${html}</code></pre></figure>\n`;
   }
 
@@ -132,7 +134,8 @@ export function makeRefs({ projectRoot, cachePath, hljs, md, esc }) {
     }
     if (!line) throw new Error(`cannot resolve ${key}: no upstream checkout and no cache entry`);
     const href = `${up.url}/${file}#L${line}`;
-    return `<aside class="heretic-note"><p class="label"><span class="dot"></span>${up.label} · <a class="where" href="${href}">${esc(path.basename(file))}:${line}</a></p><p>${md.renderInline(text)}</p></aside>\n`;
+    // an ordinary sentence in the text, with the upstream line it describes linked at the end
+    return `<p class="src-note">${md.renderInline(text)} <a class="where" href="${href}">${esc(path.basename(file))}:${line}</a></p>\n`;
   }
 
   return {

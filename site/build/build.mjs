@@ -1,5 +1,6 @@
 // Build the page: content/*.md -> steps, scenes/*.mjs -> Excalidraw files + SVG, assets -> dist/.
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import MarkdownIt from 'markdown-it';
 import texmath from 'markdown-it-texmath';
@@ -7,10 +8,23 @@ import container from 'markdown-it-container';
 import katex from 'katex';
 import hljs from 'highlight.js';
 import { renderSVG, fontFaces } from './excali.mjs';
-import { makeRefs, hangingLines } from './refs.mjs';
+import { makeRefs, hangingLines, REPO_URL } from './refs.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const DIST = path.join(ROOT, 'dist');
+const DIST = process.env.DIST ? path.resolve(ROOT, process.env.DIST) : path.join(ROOT, 'dist');
+
+// Edit mode (npm run edit): every block of text carries where its markdown lives (file, line, source), so the page
+// can save an edit back to content/*.md. Values filled from data ({{m.short}}) and maths are marked as atoms that
+// keep their source. None of this is in a normal build.
+const EDIT = !!process.env.EDIT;
+const TPL = /\uE000(\w+)\uE001([^\uE002]*)\uE002/g;
+const unfill = (t) => t.replace(TPL, '{{m.$1}}');
+const plain = (t) => t.replace(TPL, '$2');
+const attr = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const atom = (src, html) => `<span class="md-atom" contenteditable="false" data-md="${attr(src)}">${html}</span>`;
+const atomize = (html) => html.split(/(<[^>]+>)/).map((t) => (t.startsWith('<') ? plain(t) : t.replace(TPL, (_, k, v) => atom(`{{m.${k}}}`, v)))).join('');
+const rawOf = (ed, map) => ed.raw.slice(map[0], map[1]).join('\n');
+const edAttrs = (ed, kind, line, src) => ` data-ed="${kind}" data-file="${ed.file}" data-line="${ed.base + line + 1}" data-md="${attr(src)}"`;
 const NM = path.join(ROOT, 'node_modules');
 const rel = (...p) => path.join(ROOT, ...p);
 const copy = (src, dst) => { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst); };
@@ -29,24 +43,67 @@ copyDir(rel('data'), path.join(DIST, 'data'));
 // ---------------------------------------------------------------- markdown
 const md = new MarkdownIt({
   html: true,
-  typographer: true,
+  typographer: !EDIT,  // (edit mode shows quotes as typed, so text round-trips exactly)
 });
-md.renderer.rules.fence = (tokens, idx) => {
-  const { content: code, info } = tokens[idx];
+md.renderer.rules.fence = (tokens, idx, _o, env) => {
+  const { info, map } = tokens[idx];
+  const code = EDIT ? plain(tokens[idx].content) : tokens[idx].content;
+  const ed = EDIT && env?.edit && map ? edAttrs(env.edit, 'src', map[0], rawOf(env.edit, map)) : '';
   const [lang, ...rest] = info.trim().split(/\s+/);
   const title = (rest.join(' ').match(/title=(\S+)/) || [])[1];
   const src = code.replace(/\n$/, '');
   const body = hangingLines(lang && hljs.getLanguage(lang) ? hljs.highlight(src, { language: lang }).value : md.utils.escapeHtml(src), src.split('\n'));
-  const head = title ? `<div class="code-title"><span>${title}</span></div>` : '';
-  return `<figure class="code">${head}<pre><code class="hljs language-${lang}">${body}</code></pre></figure>\n`;
+  // a titled block is a card with a filename bar and line numbers; an untitled one-liner is the card alone
+  const head = title ? `<div class="code-title"><span>${title}</span><span class="code-lang">${lang}</span></div>` : '';
+  return `<figure class="code${title ? ' numbered' : ''}"${ed}>${head}<pre><code class="hljs language-${lang}">${body}</code></pre></figure>\n`;
 };
 md.use(texmath, { engine: katex, delimiters: 'dollars', katexOptions: { throwOnError: false, strict: false } });
+if (EDIT) {
+  for (const name of ['math_inline', 'math_inline_double', 'math_block', 'math_block_eqno']) {
+    const orig = md.renderer.rules[name];
+    if (!orig) continue;
+    md.renderer.rules[name] = (tokens, idx, o, env, self) => {
+      const t = tokens[idx], raw = unfill(t.content);
+      t.content = plain(t.content);
+      const html = orig(tokens, idx, o, env, self);
+      if (name === 'math_inline') return atom(`$${raw}$`, html);
+      if (name === 'math_block' && env?.edit && t.map) return `<div${edAttrs(env.edit, 'src', t.map[0], rawOf(env.edit, t.map))}>${html}</div>`;
+      return html;
+    };
+  }
+  // paragraphs, headings and list items are edited as text; tables as their markdown
+  md.core.ruler.push('edit_src', (state) => {
+    const ed = state.env?.edit, T = state.tokens;
+    if (!ed) return;
+    const set = (t, kind, line, src) => { t.attrSet('data-ed', kind); t.attrSet('data-file', ed.file); t.attrSet('data-line', String(ed.base + line + 1)); t.attrSet('data-md', src); };
+    for (let i = 0; i < T.length; i++) {
+      const t = T[i];
+      if (t.type === 'table_open' && t.map) set(t, 'src', t.map[0], rawOf(ed, t.map));
+      if ((t.type !== 'paragraph_open' && t.type !== 'heading_open') || !t.map || T[i + 1]?.type !== 'inline') continue;
+      const src = unfill(T[i + 1].content);
+      const host = !t.hidden ? t : T[i - 1]?.type === 'list_item_open' ? T[i - 1] : null;
+      if (host && src && rawOf(ed, t.map).includes(src)) set(host, 'p', t.map[0], src);
+    }
+  });
+}
+// Text marks: [words](part:id) names a part of the drawing beside the words. It renders as a span the page tints in
+// the part's colour; hovering it highlights the part (build: colour resolved per block; main.js: the highlight).
+{
+  const open = md.renderer.rules.link_open ?? ((t, i, o, e, self) => self.renderToken(t, i, o));
+  const close = md.renderer.rules.link_close ?? ((t, i, o, e, self) => self.renderToken(t, i, o));
+  md.renderer.rules.link_open = (t, i, o, env, self) => {
+    const href = t[i].attrGet('href') ?? '';
+    (env.marks ??= []).push(href.startsWith('part:'));
+    return href.startsWith('part:') ? `<span class="tm" data-part="${href.slice(5)}">` : open(t, i, o, env, self);
+  };
+  md.renderer.rules.link_close = (t, i, o, env, self) => (env.marks?.pop() ? '</span>' : close(t, i, o, env, self));
+}
 
 const boxes = {
-  drawing: (t) => `<div class="drawing-note"><p class="label">On the drawing</p>`,
-  heretic: (t) => `<aside class="heretic-note"><p class="label"><span class="dot"></span>How Heretic does it${t ? ` · <span class="where">${t}</span>` : ''}</p>`,
-  note: (t) => `<aside class="side-note">${t ? `<p class="label">${t}</p>` : ''}`,
-  key: (t) => `<div class="key-idea"><p class="label">${t || 'Key idea'}</p>`,
+  drawing: () => `<div class="drawing-note">`,
+  heretic: () => `<div class="plain-note">`,
+  note: () => `<div class="plain-note">`,
+  key: () => `<div class="plain-note">`,
   figure: (t) => `<div class="inline-figure" data-figure="${t}">`,
 };
 for (const [name, open] of Object.entries(boxes)) {
@@ -54,7 +111,7 @@ for (const [name, open] of Object.entries(boxes)) {
     render(tokens, idx) {
       const tok = tokens[idx];
       if (tok.nesting === 1) return open(tok.info.trim().slice(name.length).trim()) + '\n';
-      return name === 'heretic' || name === 'note' ? '</aside>\n' : '</div>\n';
+      return '</div>\n';
     },
   });
 }
@@ -74,6 +131,7 @@ md.inline.ruler.after('emphasis', 'sidenote', (state, silent) => {
     const n = ++noteCounter;
     const t = state.push('html_inline', '', 0);
     t.content = `<label class="sn-ref" for="sn-${n}">${n}</label><input type="checkbox" id="sn-${n}" class="sn-toggle"><span class="sn"><span class="sn-n">${n}</span>${md.renderInline(s.slice(start + 2, i))}</span>`;
+    if (EDIT) t.content = atom(unfill(s.slice(start, i + 1)), t.content);
   }
   state.pos = i + 1;
   return true;
@@ -92,7 +150,7 @@ const steps = [];
 for (const file of fs.readdirSync(rel('content')).filter((f) => f.endsWith('.md')).sort()) {
   const src = fs.readFileSync(rel('content', file), 'utf8');
   let cur = null;
-  const fill = (text) => text.replace(/\{\{m\.(\w+)\}\}/g, (_, k) => String(data.model?.[k] ?? `?${k}`)).replace(/\{\{capability_table\}\}/g, () => {
+  const fill = (text) => text.replace(/\{\{m\.(\w+)\}\}/g, (_, k) => { const v = String(data.model?.[k] ?? `?${k}`); return EDIT ? `\uE000${k}\uE001${v}\uE002` : v; }).replace(/\{\{capability_table\}\}/g, () => {
     const c = data.capability;
     if (!c) return '*Capability results pending.*';
     const pct = (v) => `${(v * 100).toFixed(1)}%`;
@@ -103,23 +161,35 @@ for (const file of fs.readdirSync(rel('content')).filter((f) => f.endsWith('.md'
     if (!cur) return;
     // @@code / @@note lines become HTML after markdown rendering (placeholders keep markdown-it out of <pre>)
     const blocks = [];
-    const body = fill(cur.body.join('\n'))
-      .replace(/^@@q (.+)$/gm, (_, q) => { blocks.push(`<p class="step-q"><span>Question</span>${md.renderInline(q)}</p>\n`); return `<!--REF:${blocks.length - 1}-->`; })
-      .replace(/^@@(code|note) .+$/gm, (line) => { blocks.push(refs.expand(line)); return `<!--REF:${blocks.length - 1}-->`; });
-    cur.html = md.render(body).replace(/<!--REF:(\d+)-->/g, (_, i) => blocks[+i]);
+    const filled = fill(cur.body.join('\n'));
+    const ed = EDIT && filled.split('\n').length === cur.body.length ? { file, base: cur.base, raw: cur.body } : null;
+    const body = filled
+      .replace(/^@@q (.+)$/gm, (_, q) => { blocks.push(`<p class="step-q">${md.renderInline(q)}</p>\n`); return `<!--REF:${blocks.length - 1}-->`; })
+      .replace(/^@@(code|note) .+$/gm, (line, _k, off, whole) => {
+        let h = refs.expand(line);
+        if (ed && line.startsWith('@@note ')) {
+          // the note's sentence is editable; the upstream link after it is not
+          const i = whole.slice(0, off).split('\n').length - 1, raw = cur.body[i];
+          h = h.replace('<p class="src-note">', () => `<p class="src-note"${edAttrs(ed, 'p', i, raw.slice(raw.indexOf('|') + 1).trim())}>`).replace('<a class="where"', '<a class="where md-atom" contenteditable="false" data-md=""');
+        }
+        blocks.push(h);
+        return `<!--REF:${blocks.length - 1}-->`;
+      });
+    cur.html = md.render(body, ed ? { edit: ed } : {}).replace(/<!--REF:(\d+)-->/g, (_, i) => blocks[+i]);
+    if (EDIT) cur.html = atomize(cur.html);
     steps.push(cur);
     cur = null;
   };
-  for (const line of src.split('\n')) {
+  for (const [n, line] of src.split('\n').entries()) {
     const ch = line.match(/^@chapter\s+(\S+)\s+"([^"]+)"(.*)$/);
     const st = line.match(/^@step\s+(\S+)(.*)$/);
     if (ch) {
       flush();
-      chapters.push({ id: ch[1], title: ch[2], ...parseAttrs(ch[3]) });
+      chapters.push({ id: ch[1], title: ch[2], file, line: n + 1, ...parseAttrs(ch[3]) });
     } else if (st) {
       flush();
       const a = parseAttrs(st[2]);
-      cur = { id: st[1], chapter: chapters.at(-1).id, scene: a.scene, focus: a.focus ?? 'all', state: a.state ?? null, kind: a.kind ?? 'step', body: [] };
+      cur = { id: st[1], file, base: n + 1, chapter: chapters.at(-1).id, scene: a.scene, focus: a.focus ?? 'all', state: a.state ?? null, kind: a.kind ?? 'step', body: [] };
     } else if (cur) cur.body.push(line);
   }
   flush();
@@ -137,7 +207,8 @@ for (const file of fs.readdirSync(rel('scenes')).filter((f) => f.endsWith('.mjs'
   const { svg, viewBox, panels, info } = renderSVG(scene);
   fs.writeFileSync(path.join(DIST, 'scenes', `${scene.name}.svg`), svg);
   fs.writeFileSync(rel('excalidraw', `${scene.name}.excalidraw`), JSON.stringify(scene.toExcalidraw(), null, 1));
-  scenesMeta[scene.name] = { kind: 'canvas', src: `scenes/${scene.name}.svg`, viewBox, panels, info };
+  const { parts } = renderSVG(scene);
+  scenesMeta[scene.name] = { kind: 'canvas', src: `scenes/${scene.name}.svg`, viewBox, panels, info, parts };
 }
 
 // ---------------------------------------------------------------- assets
@@ -145,9 +216,7 @@ const ff = fontFaces();
 for (const f of ff.files) copy(f, path.join(DIST, 'fonts', path.basename(f)));
 const fs4 = path.join(NM, '@fontsource');
 const webFonts = [
-  ['Source Serif 4', 'source-serif-4', [[400, 'normal'], [400, 'italic'], [600, 'normal'], [600, 'italic'], [700, 'normal']]],
   ['JetBrains Mono', 'jetbrains-mono', [[400, 'normal'], [500, 'normal']]],
-  ['Inter', 'inter', [[400, 'normal'], [500, 'normal'], [600, 'normal']]],
 ];
 let fontCss = ff.css + '\n';
 for (const [fam, pkg, variants] of webFonts) {
@@ -157,6 +226,14 @@ for (const [fam, pkg, variants] of webFonts) {
     fontCss += `@font-face{font-family:"${fam}";font-style:${st};font-weight:${w};font-display:swap;src:url(fonts/${name}) format("woff2")}\n`;
   }
 }
+// Palatino: the regular face ships (TeX Gyre Pagella, a free Palatino clone under the GUST Font License); italic and
+// bold come from the reader's installed Palatino or its metric clones, else the next family in the stack.
+copy(rel('src/fonts/pagella-regular.woff2'), path.join(DIST, 'fonts/pagella-regular.woff2'));
+const pal = (style, weight, locals) => `@font-face{font-family:"HFS Palatino";font-style:${style};font-weight:${weight};font-display:swap;src:${locals.map((n) => `local("${n}")`).join(',')}}\n`;
+fontCss += `@font-face{font-family:"HFS Palatino";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/pagella-regular.woff2) format("woff2")}\n`;
+fontCss += pal('italic', 400, ['Palatino Italic', 'Palatino-Italic', 'Palatino Linotype Italic', 'PalatinoLinotype-Italic', 'Book Antiqua Italic', 'P052 Italic', 'P052-Italic', 'TeX Gyre Pagella Italic', 'TeXGyrePagella-Italic']);
+fontCss += pal('normal', 700, ['Palatino Bold', 'Palatino-Bold', 'Palatino Linotype Bold', 'PalatinoLinotype-Bold', 'Book Antiqua Bold', 'P052 Bold', 'P052-Bold', 'TeX Gyre Pagella Bold', 'TeXGyrePagella-Bold']);
+fontCss += pal('italic', 700, ['Palatino Bold Italic', 'Palatino-BoldItalic', 'Palatino Linotype Bold Italic', 'PalatinoLinotype-BoldItalic', 'Book Antiqua Bold Italic', 'P052 Bold Italic', 'P052-BoldItalic', 'TeX Gyre Pagella BoldItalic', 'TeXGyrePagella-BoldItalic']);
 fs.writeFileSync(path.join(DIST, 'fonts.css'), fontCss);
 copy(path.join(NM, 'katex/dist/katex.min.css'), path.join(DIST, 'katex/katex.min.css'));
 copyDir(path.join(NM, 'katex/dist/fonts'), path.join(DIST, 'katex/fonts'));
@@ -168,92 +245,165 @@ copyDir(rel('src'), path.join(DIST, 'assets'));
     await esbuild.build({ entryPoints: [rel('build', entry)], bundle: true, format: 'esm', minify: true, outfile: path.join(DIST, 'assets', out), logLevel: 'error' });
 }
 
-// ---------------------------------------------------------------- the code, bundled (so "Code for this post" needs no external host)
-{
-  const CODE = path.resolve(ROOT, '../code');
-  const groups = [
-    ['heretic_mini', 'src/heretic_mini', ['data.py', 'residuals.py', 'edit.py', 'score.py', 'search.py', 'tpe.py', 'run.py']],
-    ['experiments', 'experiments', ['run_all.sh', 'run_ara.sh', 'sweep.py', 'viz.py', 'export_site.py', 'summary.py', 'heretic/config.toml', 'heretic/config.ara.toml', 'heretic/export_study.py']],
-    ['tests', 'tests', ['test_tpe.py']],
-    ['project', '.', ['pyproject.toml']],
-  ];
-  const outDir = path.join(DIST, 'code');
-  fs.mkdirSync(outDir, { recursive: true });
-  let toc = '', body = '', lines = 0;
-  for (const [title, dir, files] of groups) {
-    toc += `<li class="g">${title}</li>`;
-    for (const f of files) {
-      const src = path.join(CODE, dir, f);
-      if (!fs.existsSync(src)) continue;
-      const text = fs.readFileSync(src, 'utf8');
-      if (dir === 'src/heretic_mini') lines += text.split('\n').length;
-      const lang = f.endsWith('.py') ? 'python' : f.endsWith('.sh') ? 'bash' : f.endsWith('.toml') ? 'ini' : 'plaintext';
-      const id = `${dir}/${f}`.replace(/[^a-z0-9]+/gi, '-');
-      copy(src, path.join(outDir, dir, f));
-      toc += `<li><a href="#${id}">${f}</a></li>`;
-      body += `<section id="${id}"><h2>${dir === '.' ? '' : dir + '/'}${f} <a class="raw" href="${dir}/${f}">raw</a></h2><pre><code class="hljs">${hljs.highlight(text, { language: lang }).value}</code></pre></section>`;
-    }
-  }
-  fs.writeFileSync(path.join(outDir, 'index.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>heretic-mini · code</title><link rel="icon" href="../assets/favicon.svg"><link rel="stylesheet" href="../fonts.css"><style>
-:root{--paper:#fbfbfa;--ink:#1a1a1a;--rule:#e3e1dc;--faint:#8d8c86}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Source Serif 4",Georgia,serif}
-.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:48px;max-width:1240px;margin:0 auto;padding:48px 32px}
-nav{position:sticky;top:32px;align-self:start;font:500 12px "JetBrains Mono",monospace}nav ul{list-style:none;padding:0;margin:16px 0}nav li{margin:6px 0}nav li.g{margin-top:18px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;font-size:10.5px}nav a{color:var(--ink);text-decoration:none}nav a:hover{text-decoration:underline}
-h1{font:600 34px/1.1 "Source Serif 4",serif;margin:0 0 8px}p.lede{color:#5c5c58;font-size:17px;margin:0 0 28px}a.back{font:500 12px "JetBrains Mono",monospace;color:var(--ink)}
-section{margin:0 0 36px}h2{font:500 13px "JetBrains Mono",monospace;margin:0 0 8px;display:flex;justify-content:space-between}h2 .raw{color:var(--faint);font-weight:400}
-pre{margin:0;padding:16px 18px;background:#f6f5f1;border:1px solid var(--rule);border-radius:8px;overflow:auto;font:12.5px/1.6 "JetBrains Mono",monospace;font-variant-ligatures:none}
-.hljs-keyword{color:#7b3fc4}.hljs-string{color:#13795b}.hljs-comment{color:#8d8c86;font-style:italic}.hljs-number,.hljs-literal{color:#c2410c}.hljs-title,.hljs-built_in{color:#1a6ad0}.hljs-meta{color:#a86d00}
-@media(max-width:800px){.wrap{grid-template-columns:1fr}nav{position:static}}
-</style></head><body><div class="wrap"><nav><a class="back" href="../">← Heretic, from scratch</a><ul>${toc}</ul></nav><main><h1>heretic-mini</h1><p class="lede">The code behind the post: ${lines} lines in the package, plus the experiment scripts that produced every number. AGPL-3.0-or-later.</p>${body}</main></div></body></html>`);
-}
+// Keep old bookmarks working without hosting a second copy of the source.
+fs.mkdirSync(path.join(DIST, 'code'), { recursive: true });
+fs.writeFileSync(path.join(DIST, 'code/index.html'), `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Building Heretic on GitHub</title>
+<meta http-equiv="refresh" content="0;url=${REPO_URL}">
+<a href="${REPO_URL}">View the code on GitHub</a>
+</html>
+`);
 
 // ---------------------------------------------------------------- page
-const chapterNo = Object.fromEntries(chapters.map((c, i) => [c.id, i]));
+// The page is two fixed columns: the words on the left, what they describe on the right. Consecutive steps on one
+// visual make one block (BLOG spec, section 3):
+//   row   one piece of text beside its figure (a drawing's single panel, or a chart); it scrolls freely
+//   run   several passages about one chart: the chart is pinned mid-window and the passage at the reading line
+//         drives its state
+//   stage several stops in one drawing: the drawing is pinned, each stop's words hold at the reading line, and the
+//         camera moves to the next panel between stops (driven by the scroll, never a timer)
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const article = steps.map((s, i) => {
-  const ch = chapters[chapterNo[s.chapter]];
-  const isFirstOfChapter = i === 0 || steps[i - 1].chapter !== s.chapter;
-  const chapterHead = isFirstOfChapter && ch.number !== undefined
-    ? `<header class="chapter-head" id="ch-${ch.id}"><span class="chapter-num">${ch.number}</span><span class="chapter-title">${esc(ch.title)}</span></header>` : '';
-  return `${chapterHead}<section class="reading-block kind-${s.kind}" id="${s.id}" data-index="${i}">
-  ${s.kind === 'step' ? `<p class="step-meta"><span class="step-number">${String(i + 1).padStart(2, "0")}</span>${ch.chip ? `<span class="chip" data-tone="${ch.tone ?? ''}">${esc(ch.chip)}</span>` : ''}</p>` : ''}
-  <div class="passage-body">${s.html}</div>
-</section>`;
+const stripTags = (h) => h.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+const demote = (h) => h.replace(/<(\/?)h2(\b[^>]*)>/g, '<$1h3$2>');
+const sceneOf = (s) => { const [kind, name] = s.scene.split(':'); return { kind, name }; };
+
+// The opening: the title step's heading, byline and links leave its words (the title and byline open the page,
+// the links close it).
+const titleStep = steps.find((s) => s.id === 'title');
+const take = (re) => { const m = titleStep.html.match(re); if (m) titleStep.html = titleStep.html.replace(m[0], ''); return m?.[1] ?? ''; };
+const h1Ed = EDIT ? titleStep.html.match(/<h1([^>]*)>/)?.[1] ?? '' : '';
+const pageTitle = stripTags(take(/<h1[^>]*>([\s\S]*?)<\/h1>\s*/));
+const bylineParts = stripTags(take(/<p class="byline">([\s\S]*?)<\/p>\s*/)).split(/\s+·\s+/).filter(Boolean);
+const linksHtml = take(/<p class="links">([\s\S]*?)<\/p>\s*/);
+if (!pageTitle) throw new Error('the title step lost its # heading');
+
+// A step's drawing note is its figure's caption; text marks get their part's colour.
+for (const s of steps) {
+  const notes = [];
+  s.html = s.html.replace(/<div class="drawing-note">\s*([\s\S]*?)<\/div>\s*/g, (_, inner) => { notes.push(inner.trim()); return ''; });
+  s.caption = notes.join('');
+  const { kind, name } = sceneOf(s);
+  // (in the words and in the caption alike)
+  const colour = (h) => h.replace(/<span class="tm" data-part="([^"]+)">/g, (_, id) => {
+    const part = kind === 'canvas' ? scenesMeta[name]?.parts?.[id] : null;
+    if (!part) throw new Error(`step ${s.id}: text mark part:${id} is not a part of ${s.scene}`);
+    if (part.panel !== s.focus && s.focus !== 'all') throw new Error(`step ${s.id}: part:${id} is drawn in panel ${part.panel}, not ${s.focus}`);
+    return `<span class="tm" data-part="${id}" style="--c:${part.color}" tabindex="0">`;
+  });
+  s.html = demote(colour(s.html));
+  s.caption = colour(s.caption);
+}
+
+// Blocks: consecutive steps of one chapter on one visual.
+const groupsOf = (mine) => {
+  const out = [];
+  for (const s of mine) {
+    const last = out.at(-1);
+    if (last && last[0].scene === s.scene) last.push(s); else out.push([s]);
+  }
+  return out;
+};
+const EXPLORE = '<button class="explore" type="button" aria-label="Open the whole drawing full screen"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 2h4v4M14 2l-5 5M6 14H2v-4M2 14l5-5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+const psg = (s, extra = '') => `<div class="psg" id="${s.id}"${extra}>${s.html}</div>`;
+const swap = (items) => items.map((t, i) => `<span data-i="${i}"${i ? ' hidden' : ''}>${t}</span>`).join('');
+let blockNo = 0;
+function blockHtml(g, head) {
+  const { kind, name } = sceneOf(g[0]);
+  const id = `b${++blockNo}`;
+  if (kind === 'canvas') {
+    const meta = scenesMeta[name];
+    const sameFocus = g.every((s) => s.focus === g[0].focus);
+    const stops = sameFocus ? [g[0]] : g;
+    const type = sameFocus ? 'row' : 'stage';
+    const titles = stops.map((s) => esc(meta.info?.[s.focus]?.question ?? ''));
+    const caps = stops.map((s) => s.caption);
+    if (sameFocus) caps[0] = g.map((s) => s.caption).filter(Boolean).join('');
+    const words = type === 'stage'
+      ? g.map((s, i) => `<div class="beat" data-i="${i}"><div class="hold">${i === 0 ? head : ''}${psg(s)}</div></div>`).join('')
+      : head + g.map((s) => psg(s)).join('');
+    return `<div class="blk ${type}" id="${id}" data-type="${type}" data-kind="canvas" data-name="${name}" data-stops="${esc(JSON.stringify(stops.map((s) => s.focus)))}">
+<div class="words">${words}</div>
+<div class="pic"><figure class="fig drawing"><h4 class="fig-title">${swap(titles)}</h4><div class="frame">${EXPLORE}</div>${caps.some(Boolean) ? `<figcaption class="fig-cap">${swap(caps)}</figcaption>` : ''}</figure></div>
+</div>`;
+  }
+  const type = g.length > 1 ? 'run' : 'row';
+  return `<div class="blk ${type}" id="${id}" data-type="${type}" data-kind="widget" data-name="${name}">
+<div class="words">${head}${g.map((s) => psg(s, ` data-state="${esc(s.state ?? '')}"`)).join('')}</div>
+<div class="pic"><figure class="fig chart" data-widget="${name}"><div class="frame"></div></figure></div>
+</div>`;
+}
+
+const sections = chapters.map((c) => {
+  const mine = steps.filter((s) => s.chapter === c.id);
+  // the opening section has no heading of its own: the page title above it serves
+  const head = c.id === 'intro' ? '' : `<h2 class="sec-title"${EDIT ? ` data-ed="chapter" data-file="${c.file}" data-line="${c.line}" data-md="${attr(c.title)}"` : ''}>${esc(c.title)}</h2>`;
+  const blocks = groupsOf(mine).map((g, i) => blockHtml(g, i === 0 ? head : '')).join('\n');
+  return `<section class="sec" id="sec-${c.id}" data-sec="${c.id}">\n${blocks}\n</section>`;
 }).join('\n');
 
-const tabs = chapters.map((c) => {
-  const first = steps.find((s) => s.id === steps.find((t) => t.chapter === c.id).id);
-  return `<a class="chapter-tab" href="#${first.id}" data-step="${first.id}" data-chapter="${c.id}" title="${esc(c.title)}"><span class="ct-num">${c.number !== undefined ? String(c.number).padStart(2, '0') : '00'}</span><span class="ct-label">${esc(c.short ?? c.title)}</span></a>`;
-}).join('');
+// The end: the links and the byline.
+const byline = `<p class="byline">${bylineParts.map((p) => `<span>${esc(p)}</span>`).join('')}</p>`;
 
-const toc = chapters.map((c) => {
-  const first = steps.find((s) => s.chapter === c.id);
-  return `<li><a href="#${first.id}" data-step="${first.id}">${c.number !== undefined ? `<span class="toc-num">${c.number}</span>` : '<span class="toc-num">·</span>'}${esc(c.title)}</a></li>`;
-}).join('');
+const bylineEd = (() => {
+  if (!EDIT) return '';
+  const i = fs.readFileSync(rel('content', titleStep.file), 'utf8').split('\n').findIndex((l) => l.includes('class="byline"'));
+  return i < 0 ? '' : ` data-ed="byline" data-file="${titleStep.file}" data-line="${i + 1}" data-md="${attr(bylineParts.join(' · '))}"`;
+})();
+const contents = chapters.map((c) => `<a href="#sec-${c.id}" data-sec="${c.id}" title="${esc(c.title)}">${esc(c.short || c.title)}</a>`).join('');
+const page = `<header class="site-top"><a href="#top">${esc(pageTitle)}</a></header>
+<header class="opening" id="top"><h1${h1Ed}>${esc(pageTitle)}</h1>${byline.replace('<p class="byline"', () => '<p class="byline"' + bylineEd)}</header>
+<figure class="hero" id="hero"><div class="frame" data-widget="hero"></div></figure>
+<nav id="toc" aria-label="Contents">${contents}</nav>
+<button id="tocpill" type="button" aria-controls="toc" aria-expanded="false"><span>Contents</span></button>
+<button id="totop" type="button"><span>Top</span></button>
+<main class="article">
+${sections}
+</main>
+<footer class="end"><p class="end-links">${linksHtml}</p>${byline}</footer>
+<div class="explore-view" id="explore" hidden role="dialog" aria-modal="true" aria-label="The whole drawing"><div class="ex-card"><div class="ex-stage"></div><button class="ex-close" type="button" aria-label="Close">Close</button></div></div>`;
 
-// Figure numbers: one per distinct visual, in reading order.
-// Widgets whose states are different views (not steps of one animation) get one figure number per view.
-const MULTI_VIEW = new Set(['widget:sweep', 'widget:scores', 'widget:interp', 'widget:fronts', 'widget:strip', 'widget:tpe2d', 'widget:parity']);
-const figKey = (s) => (s.scene.startsWith('canvas:') ? `${s.scene}#${s.focus}` : MULTI_VIEW.has(s.scene) ? `${s.scene}#${s.state ?? ''}` : s.scene);
-const figNo = new Map();
-for (const s of steps) if (!figNo.has(figKey(s))) figNo.set(figKey(s), figNo.size + 1);
 // Per-step camera bounds, written next to each .excalidraw file.
 for (const [name, meta] of Object.entries(scenesMeta)) {
   const own = steps.filter((s) => s.scene === `canvas:${name}`).map((s) => ({ step: s.id, focus: s.focus, bounds: s.focus === 'all' ? meta.viewBox : meta.panels[s.focus] }));
   fs.writeFileSync(rel('excalidraw', `${name}.bounds.json`), JSON.stringify({ viewBox: meta.viewBox, panels: meta.panels, steps: own }, null, 1));
 }
 
-const manifest = {
-  steps: steps.map((s) => ({ id: s.id, chapter: s.chapter, scene: s.scene, focus: s.focus, state: s.state, figure: figNo.get(figKey(s)) })),
-  chapters: chapters.map((c) => ({ id: c.id, title: c.title, number: c.number ?? null })),
-  scenes: scenesMeta,
-};
+const manifest = { scenes: scenesMeta };
 
-const tpl = fs.readFileSync(rel('src/index.html'), 'utf8');
+// Cache-busting: one version stamp from everything the page loads, so a rebuild never mixes a new page with a
+// stylesheet, script or drawing the browser cached from an earlier build.
+const stamp = (() => {
+  const h = crypto.createHash('sha1');
+  const walk = (d) => { for (const f of fs.readdirSync(d).sort()) { const p = path.join(d, f); fs.statSync(p).isDirectory() ? walk(p) : h.update(fs.readFileSync(p)); } };
+  walk(path.join(DIST, 'assets'));
+  walk(path.join(DIST, 'scenes'));
+  return h.digest('hex').slice(0, 10);
+})();
+for (const meta of Object.values(manifest.scenes)) meta.src += `?v=${stamp}`;
+{
+  const mainJs = path.join(DIST, 'assets/main.js');
+  const js = fs.readFileSync(mainJs, 'utf8');
+  if (!js.includes('./widgets/${name}.js`')) throw new Error('main.js: widget import path changed; update the cache-busting rewrite');
+  fs.writeFileSync(mainJs, js.replace('./widgets/${name}.js`', './widgets/${name}.js?v=' + stamp + '`'));
+  // A versioned entry point can still import an old cached sibling or D3 bundle.
+  const widgets = path.join(DIST, 'assets/widgets');
+  for (const file of fs.readdirSync(widgets).filter(f => f.endsWith('.js'))) {
+    const p = path.join(widgets, file);
+    const src = fs.readFileSync(p, 'utf8');
+    fs.writeFileSync(p, src.replace(/(\bfrom\s+|\bimport\(\s*)(['"])(\.\.?\/[^'"]+\.js)\2/g,
+      (_, start, quote, url) => start + quote + url + '?v=' + stamp + quote));
+  }
+}
+const tpl = fs.readFileSync(rel('src/index.html'), 'utf8')
+  .replace('assets/style.css', `assets/style.css?v=${stamp}`)
+  .replace('assets/main.js', `assets/main.js?v=${stamp}`)
+  .replace('fonts.css', `fonts.css?v=${stamp}`);
 const html = tpl
-  .replace('<!--ARTICLE-->', article)
-  .replace('<!--TOC-->', toc)
-  .replace('<!--TABS-->', tabs)
-  .replace('/*MANIFEST*/', JSON.stringify(manifest).replace(/</g, '\\u003c'));
+  .replace('<!--TITLE-->', () => esc(pageTitle))
+  .replace('<!--PAGE-->', () => page)
+  .replace('/*MANIFEST*/', () => JSON.stringify(manifest).replace(/</g, '\\u003c'));
 fs.writeFileSync(path.join(DIST, 'index.html'), html);
 fs.rmSync(path.join(DIST, 'assets/index.html'));
-console.log(`built ${steps.length} steps, ${chapters.length} chapters, ${Object.keys(scenesMeta).length} scenes`);
+console.log(`built ${steps.length} steps in ${blockNo} blocks, ${chapters.length} sections, ${Object.keys(scenesMeta).length} scenes`);

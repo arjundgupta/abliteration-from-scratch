@@ -1,73 +1,84 @@
-// Dominance, fronts, hypervolume, on the real trials.
-import { el, frame, surface, clear, C, axes, fronts, staircase, hypervolume } from './_ui.js';
+// Successive layers of the same measured trials. Keep the point positions
+// fixed through dominance and sorting, then use linear space to show area.
+import { el, surface, clear, fronts, staircase, hypervolume } from './_ui.js';
+import { plotFrame, ink, axes, note, ring, stroke, klScale, arrow } from './_plot.js';
 
-const FRONT_COLORS = ['#1a1a1a', '#6d4ad9', '#0084e4', '#089870'];
+const colors = [ink.black, ink.violet, ink.blue, ink.green];
 
 export default async function (root, ctx) {
-  const f = frame(root, { title: 'Our 100 trials · refusals vs KL', headline: '' });
+  const f = plotFrame(root, { title: 'Pareto fronts', headline: '' });
   const [runs, viz] = await Promise.all([ctx.loadData('runs'), ctx.loadData('viz')]);
   const trials = runs.runs.tpe.trials;
-  const pts = trials.map((t) => [Math.max(t.kl, 0.003), t.r]);
+  const pts = trials.map(t => [t.kl, t.r]);
   const F = fronts(pts);
-  const rank = new Map();
-  F.forEach((fr, k) => fr.forEach((i) => rank.set(i, k)));
+  const pick = trials.findIndex(t => t.t === viz.chosen_trial);
   let mode = 'dominance';
-  const pick = Math.max(0, trials.findIndex((t) => t.t === viz.chosen_trial));
-  const kmin = 0.003, kmax = Math.max(...pts.map((p) => p[0])) * 1.3;
   const s = surface(f.body, draw);
 
   function draw(w, h) {
-    clear(s.svg);
-    const m = { l: 44, r: 14, t: 20, b: 46 };
-    const W = w - m.l - m.r, H = h - m.t - m.b;
-    const lx = (v) => Math.log10(v);
-    const xs = (v) => m.l + ((lx(v) - lx(kmin)) / (lx(kmax) - lx(kmin))) * W, ys = (v) => m.t + (1 - v) * H;
-    const g = el('g', {}, s.svg);
-    axes(g, { x: m.l, y: m.t, w: W, h: H, xs, ys, xticks: [0.01, 0.1, 1].filter((t) => t < kmax), yticks: [0, 0.5, 1], xlabel: 'KL (log)', ylabel: 'refusals', yfmt: (v) => Math.round(v * 100) });
+    const g = s.svg;
+    clear(g);
+    const hv = mode === 'hv', x = 40, y = 36, W = w - x - (hv ? 22 : 82), H = h - y - 46;
+    const { xs, xticks, xmax } = hv
+      ? { xs: a => x + Math.min(a, 1) * W, xticks: [0, .25, .5, .75, 1], xmax: 1 }
+      : klScale(pts.map(p => p[0]), x, W);
+    const ys = v => y + (1 - v) * H;
+    const [px, py] = pts[pick], cx = xs(px), cy = ys(py);
     if (mode === 'dominance') {
-      const [px, py] = pts[pick];
-      el('rect', { x: xs(px), y: ys(1.02), width: m.l + W - xs(px), height: ys(py) - ys(1.02), fill: '#efeee9' }, g);
-      el('rect', { x: m.l, y: ys(py), width: xs(px) - m.l, height: m.t + H - ys(py), fill: '#e3f1ea' }, g);
-      el('text', { x: m.l + W - 8, y: ys(py) + 20, 'text-anchor': 'end', 'font-size': 11, fill: C.secondary, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:5px' }, g).textContent = '↑ GREY: WORSE ON BOTH, DOMINATED BY THE RINGED TRIAL';
-      el('text', { x: m.l + 8, y: m.t + H - 10, 'font-size': 11, fill: C.good, style: 'paint-order:stroke;stroke:#e3f1ea;stroke-width:5px' }, g).textContent = 'GREEN: BETTER ON BOTH, WOULD DOMINATE IT (EMPTY)';
-      pts.forEach(([a, b], i) => el('circle', { cx: xs(a), cy: ys(b), r: 3.8, fill: a >= px && b >= py && i !== pick ? '#b7b5af' : C.opt, opacity: 0.85 }, g));
-      el('circle', { cx: xs(px), cy: ys(py), r: 9, fill: '#fff', stroke: C.ink, 'stroke-width': 2.2 }, g);
-      el('circle', { cx: xs(px), cy: ys(py), r: 4, fill: C.optInk }, g);
-    } else {
-      const showF = mode === 'fronts' ? 4 : 1;
-      if (mode === 'hv') {
-        const ref = [Math.min(1, kmax / 1.3), 1];  // same convention as the results table: KL capped at 1, refusals at 1
-        const front = F[0].map((i) => pts[i]).filter((p) => p[0] < ref[0]).sort((a, b) => a[0] - b[0]);
-        let d = `M${xs(front[0][0])},${ys(ref[1])}`;
-        front.forEach((p, k) => { d += ` L${xs(p[0])},${ys(k ? front[k - 1][1] : ref[1])} L${xs(p[0])},${ys(p[1])}`; });
-        d += ` L${xs(ref[0])},${ys(front[front.length - 1][1])} L${xs(ref[0])},${ys(ref[1])}Z`;
-        el('path', { d, fill: 'rgba(252,204,80,.22)', stroke: 'none' }, g);
-        el('circle', { cx: xs(ref[0]), cy: ys(ref[1]), r: 5, fill: C.ink }, g);
-        el('text', { x: xs(ref[0]) - 8, y: ys(ref[1]) - 10, 'text-anchor': 'end', 'font-size': 11, fill: C.ink }, g).textContent = 'reference point';
-        const hv = hypervolume(front, ref);
-        el('text', { x: m.l + 12, y: m.t + H - 12, 'font-size': 11.5, fill: C.optInk }, g).textContent = W < 520 ? `HYPERVOLUME = ${hv.toFixed(3)} (KL capped at 1)` : `HYPERVOLUME = ${hv.toFixed(3)} (refusals × KL, KL capped at 1; same as the results table)`;
-      }
-      pts.forEach(([a, b], i) => { const k = rank.get(i); el('circle', { cx: xs(a), cy: ys(b), r: 3.8, fill: k < showF ? FRONT_COLORS[k] : '#c9c7c1', opacity: k < showF ? 0.95 : 0.7 }, g); });
-      const labels = [];
-      for (let k = 0; k < showF; k++) {
-        const fp = F[k].map((i) => pts[i]);
-        el('path', { d: staircase(fp, xs, ys, kmax, 1.02), fill: 'none', stroke: FRONT_COLORS[k], 'stroke-width': k ? 1.2 : 1.8, opacity: k ? 0.7 : 1 }, g);
-        labels.push({ k, y: ys(Math.min(...fp.map((p) => p[1]))) });
-      }
-      // label each front where its staircase meets the right edge, pushed apart so they never overlap
-      labels.sort((a, b) => b.y - a.y);
-      for (let j = 1; j < labels.length; j++) labels[j].y = Math.min(labels[j].y, labels[j - 1].y - 17);
-      for (const { k, y } of labels) {
-        el('text', { x: m.l + W - 4, y: y - 8, 'text-anchor': 'end', 'font-size': 11, fill: FRONT_COLORS[k], style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:6px' }, g).textContent = `front ${k + 1}`;
-      }
+      el('rect', { x: cx, y, width: x + W - cx, height: cy - y, fill: '#f0efec' }, g);
+      el('rect', { x, y: cy, width: cx - x, height: y + H - cy, fill: '#e3f5e9' }, g);
+      stroke(g, `M${cx},${y} V${y + H} M${x},${cy} H${x + W}`, ink.grey, 1, { 'stroke-dasharray': '4 4' });
     }
+    const fp = F[0].map(i => pts[i]);
+    if (hv) {
+      const d = staircase(fp, xs, ys, 1, 1);
+      el('path', { d: d + ` L${xs(1)},${ys(1)} Z`, fill: '#fff1b9' }, g);
+      note(g, xs(.77), ys(.78), 'hypervolume', ink.amber, 'middle', 16);
+      note(g, xs(.77), ys(.78) + 24, hypervolume(fp, [1, 1]).toFixed(3), ink.amber, 'middle', 18);
+      note(g, xs(1), y - 17, 'reference point', ink.muted, 'end', 14);
+    }
+    axes(g, { x, y, w: W, h: H, xs, ys, xticks, yticks: [0, .25, .5, .75, 1],
+      xlabel: hv ? 'KL (capped at 1)' : 'KL (log scale)', ylabel: 'Refusals', yfmt: v => Math.round(100 * v) });
+    pts.forEach(([a,b]) => {
+      const other = mode === 'dominance' && (a < px || b < py);
+      el('circle', { cx: xs(a), cy: ys(b), r: 3.7, fill: other ? '#ecad30' : ink.grey, opacity: other ? .85 : .55 }, g);
+    });
+    if (mode === 'dominance') {
+      ring(g, cx, cy, ink.red, 12);
+      el('circle', { cx, cy, r: 4, fill: ink.red }, g);
+      note(g, x + 18, cy + 35, 'Better on both', ink.green);
+      note(g, x + 18, cy + 56, '(no trials here)', ink.green, 'start', 14);
+      note(g, cx - 73, cy - 30, `Trial ${trials[pick].t}`, ink.red, 'end');
+      arrow(g, cx - 68, cy - 27, cx - 14, cy - 5, ink.red, 10);
+      note(g, x + W + 54, y - 17, 'Dominated trials', ink.muted, 'end', 14);
+      arrow(g, x + W - 9, y - 12, x + W - 18, y + 28, ink.muted, -10);
+      return;
+    }
+    const shown = hv ? [F[0]] : F.slice(0, 4);
+    let bottom = y + H;
+    shown.forEach((fr, i) => {
+      const front = fr.map(index => pts[index]), col = colors[i];
+      stroke(g, staircase(front, xs, ys, xmax, 1), col, i ? 1.4 : 2);
+      for (const [a,b] of front) el('circle', { cx: xs(a), cy: ys(b), r: 4, fill: '#fff', stroke: col, 'stroke-width': 1.8 }, g);
+      if (hv) return;
+      const end = ys(Math.min(...front.map(p => p[1])));
+      const ly = Math.min(bottom, end + 14);
+      const lx = x + W + 26;
+      stroke(g, `M${x + W},${end} L${lx - 5},${ly - 4}`, col, 1);
+      note(g, lx, ly, `front ${i + 1}`, col, 'start', 14).style.cssText = 'paint-order:stroke;stroke:white;stroke-width:5px';
+      bottom = ly - 23;
+    });
+    if (hv) ring(g, xs(1), ys(1), ink.black, 7);
   }
-  const HEAD = {
-    dominance: ['One trial dominates another if it is no worse on both numbers and better on one.', 'Shaded grey: trials the ringed one dominates. Shaded green: anything that would dominate it. Nothing is there, so the ringed trial is on the Pareto front.'],
-    fronts: ['Peel off the Pareto front, then the front of what is left, and so on.', 'Fast non-dominated sorting. MOTPE fills its "good" set front by front until it holds 10% of the trials.'],
-    hv: ['Hypervolume: how much of the box the front dominates.', 'Area between the Pareto front and a reference point. When the last front only partly fits in the good set, MOTPE keeps the trials that add the most of this area.'],
-  };
-  function set(m) { mode = m; f.set({ headline: HEAD[m][0], caption: HEAD[m][1] }); s.redraw(); }
-  set('dominance');
-  return { update(state) { set(['dominance', 'fronts', 'hv'].includes(state) ? state : 'fronts'); }, resize() { s.redraw(); } };
+
+  function update(state) {
+    mode = state;
+    f.set({ caption: {
+      dominance: 'The ringed trial beats every trial in grey. No trial beats it on both scores.',
+      fronts: 'Each color traces the next front after removing the ones before it.',
+      hv: 'On linear axes, the gold area is the fraction of the unit square the front dominates.',
+    }[mode] });
+    s.redraw();
+  }
+  return { update, resize: s.redraw };
 }

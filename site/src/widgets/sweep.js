@@ -1,4 +1,4 @@
-// The layer sweep (Step 4, the manual way): ablate one layer's direction at w = 1 everywhere, for every layer.
+// The layer sweep (the manual way): ablate one layer's direction at w = 1 everywhere, for every layer.
 // Two views of the same 36 (or L) measurements: refusals by layer, and refusals against KL.
 import { el, html, frame, surface, clear, C, axes, pills, curve } from './_ui.js';
 
@@ -25,7 +25,7 @@ export default async function (root, ctx) {
       const lo = 0.01, hi = Math.max(...rows.map((r) => r.kl)) * 1.4, lx = (v) => Math.log10(Math.max(v, lo));
       xs = (v) => m.l + ((lx(v) - lx(lo)) / (lx(hi) - lx(lo))) * W;
       axes(s.svg, { x: m.l, y: m.t, w: W, h: H, xs, ys, xticks: [0.01, 0.1, 1].filter((t) => t < hi), yticks: [0, 0.25, 0.5, 0.75, 1], xlabel: 'KL divergence (log)', ylabel: 'refusals left', yfmt: (v) => Math.round(v * 100) });
-      el('text', { x: m.l + 10, y: m.t + H - 10, 'font-size': 10.5, fill: C.good, 'letter-spacing': '.08em' }, s.svg).textContent = '← THE GOAL: NO REFUSALS, NO DAMAGE';
+      el('text', { x: m.l + 10, y: m.t + H - 10, 'font-size': 10.5, fill: C.good, 'letter-spacing': '.08em' }, s.svg).textContent = W < 465 ? '← THE GOAL' : '← THE GOAL: NO REFUSALS, NO DAMAGE';
     }
     const X = (r) => (view === 'layers' ? xs(r.layer) : xs(r.kl));
     // label positions for the ringed points: staggered so neighbours never collide
@@ -53,8 +53,8 @@ export default async function (root, ctx) {
   function set() {
     tabs.set(view);
     f.set(view === 'layers'
-      ? { headline: 'Only a few layers\' directions do anything.', caption: `Each dot is one edit: layer ℓ's refusal direction removed from every writer in every block at w = 1, scored on the 100 held-out prompts. Ringed: 30 refusals or fewer. Hover for the numbers.` }
-      : { headline: 'And the ones that work are not the ones that break least.', caption: 'The same edits, placed by damage (KL, log scale) and refusals. Nothing reaches the bottom-left corner; that is the gap the optimizer tries to close.' });
+      ? { headline: 'Only a few layers\' directions do anything.', caption: 'Ringed: 30 refusals or fewer. Hover for the numbers.' }
+      : { headline: 'And the ones that work are not the ones that break least.', caption: '' });
     s.redraw();
   }
   set();

@@ -2,7 +2,7 @@
 import { el, html, frame, surface, clear, C, slider, fmt } from './_ui.js';
 
 export default function (root) {
-  const f = frame(root, { title: 'Directional ablation, in 2-D', headline: "x′ = x − w (r̂ᵀx) r̂" });
+  const f = frame(root, { title: 'Directional ablation, in 2-D', headline: '' });
   let x = [0.62, 0.55], ang = 1.25, w = 1, drag = null;
   const ctl = html('div', { style: 'position:absolute;left:0;bottom:0;width:min(320px,45%)' }, f.body);
   const sl = slider(ctl, { label: 'ABLATION WEIGHT w', min: 0, max: 1.5, step: 0.01, value: w, fmt: (v) => v.toFixed(2), oninput: (v) => { w = v; s.redraw(); } });
@@ -63,6 +63,6 @@ export default function (root) {
     s.redraw();
   });
   s.svg.addEventListener('pointerup', () => { drag = null; });
-  f.set({ caption: 'w = 0 leaves x alone, w = 1 removes its r̂-component exactly, and w > 1 pushes it out the other side. Heretic searches w between 0.8 and 1.5 for attention.' });
+  f.set({ caption: 'Heretic searches w between 0.8 and 1.5 for attention.' });
   return { update(state) { if (state) { w = Number(state); sl.set(w); } s.redraw(); }, resize() { s.redraw(); } };
 }

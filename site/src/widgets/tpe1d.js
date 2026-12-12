@@ -13,14 +13,20 @@ export default async function (root, ctx) {
   const N_START = 8;
   let gamma = 0.25, phase = 'startup', showTruth = false, hist = [], cands = [], next = null, rand = rng(11), timer = 0;
 
-  const ctl = html('div', { class: 'w-row', style: 'position:absolute;right:0;top:-6px;z-index:2' }, f.body);
+  // Keep the demonstration reversible until the reader takes over.
+  let manual = false;
+  const controls = html('div', { class: 'tpe-controls' }, f.body);
+  controls.addEventListener('input', () => { manual = true; });
+  controls.addEventListener('click', (e) => { if (e.target.closest('button:not([aria-pressed])')) manual = true; });
+  const ctl = html('div', { class: 'w-row' }, controls);
   button(ctl, 'Next trial', () => { stepTPE(); draw(); });
   button(ctl, 'Run 15', () => runN(15));
   button(ctl, 'Reset', () => { reset(); draw(); });
   const truthBtn = button(ctl, 'Show truth', () => { showTruth = !showTruth; truthBtn.setAttribute('aria-pressed', String(showTruth)); draw(); });
-  const gWrap = html('div', { style: 'position:absolute;left:0;top:-6px;width:210px;z-index:2' }, f.body);
+  truthBtn.setAttribute('aria-pressed', 'false');
+  const gWrap = html('div', {}, controls);
   slider(gWrap, { label: 'γ (SHARE CALLED "GOOD")', min: 0.1, max: 0.5, step: 0.05, value: gamma, fmt: (v) => `${Math.round(v * 100)}%`, oninput: (v) => { gamma = v; prepare(); draw(); } });
-  const box = html('div', { style: 'position:absolute;inset:58px 0 0 0' }, f.body);
+  const box = html('div', { style: 'position:relative;flex:1;min-height:0;margin-top:22px' }, f.body);
   const s = surface(box, () => draw());
 
   function reset() {
@@ -53,7 +59,8 @@ export default async function (root, ctx) {
   function runN(n) {
     clearInterval(timer);
     let k = 0;
-    timer = setInterval(() => { stepTPE(); draw(); if (++k >= n) clearInterval(timer); }, ctx.reduced.matches ? 0 : 260);
+    if (ctx.reduced.matches) { while (k++ < n) stepTPE(); draw(); return; }
+    timer = setInterval(() => { stepTPE(); draw(); if (++k >= n) clearInterval(timer); }, 260);
   }
 
   function draw() {
@@ -117,23 +124,23 @@ export default async function (root, ctx) {
     }
     const nGood = Math.max(1, Math.ceil(gamma * hist.length));
     const best = Math.min(...hist.map((q) => q.y));
-    f.set({ headline: HEAD[phase], caption: `${hist.length} trials so far (${N_START} random). γ = ${Math.round(gamma * 100)}% → ${nGood} counted as good. Best so far: ${Math.round(best * 100)}/100 refusals.` });
+    f.set({ headline: HEAD[phase], caption: `${showTruth ? 'The dashed grey curve is the layer sweep, which TPE never sees. ' : ''}${hist.length} trials so far (${N_START} random). γ = ${Math.round(gamma * 100)}% → ${nGood} counted as good. Best so far: ${Math.round(best * 100)}/100 refusals.` });
   }
   const HEAD = {
-    startup: 'Start with a few random trials.',
-    split: 'Split them: the best γ (lowest refusals) are "good", the rest "bad".',
-    densities: 'Fit a density to each group: l(x) and g(x).',
-    candidates: 'Draw candidates from l(x): places good trials liked.',
-    ratio: 'Pick the candidate with the largest l(x) / g(x).',
-    run: 'Repeat. Trials pile up where refusals are low.',
+    startup: '',
+    split: '',
+    densities: '',
+    candidates: '',
+    ratio: '',
+    run: '',
   };
   reset();
   return {
     update(state) {
+      if (!manual && phase === 'run' && state !== 'run') reset();
       phase = PHASES.includes(state) ? state : 'ratio';
       clearInterval(timer);
-      if (phase === 'run') { if (hist.length < 20) runN(14); }
-      else if (phase === 'startup') reset();
+      if (phase === 'run' && !manual && hist.length < 20) runN(14);
       draw();
     },
     pause() { clearInterval(timer); },

@@ -1,13 +1,8 @@
 # Builds site/ and publishes it to GitHub Pages. Enable Pages (source: GitHub Actions) in the
 # repository settings first; nothing is deployed until this workflow runs on main.
 name: Deploy blog
-# Manual only for now: the repo is private and Pages is not enabled. To publish later, enable Pages
-# (source: GitHub Actions) and either run this by hand or restore the push trigger below.
 on:
   workflow_dispatch:
-  # push:
-  #   branches: [main]
-  #   paths: ["site/**", "code/src/**", "code/experiments/**"]
 permissions:
   contents: read
   pages: write

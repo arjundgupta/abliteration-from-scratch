@@ -1,6 +1,7 @@
 # dependencies and build output
 site/node_modules/
 site/dist/
+site/dist-edit*/
 code/.venv/
 **/__pycache__/
 *.egg-info/
@@ -19,3 +20,11 @@ site/heretic-from-scratch-site.zip
 
 # third-party style reference screenshots: kept locally, not published
 assets/style-refs/
+
+# Local writing notes and design drafts
+/PLAN.md
+/EDITS.md
+/EXCALIDRAW.md
+/STYLE.md
+/overview/
+/hero.png

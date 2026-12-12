@@ -2,7 +2,8 @@
 // fitted live by gradient descent. Inputs are fixed points; outputs y = W x. The third input coordinate
 // is a feature that bad prompts have and good ones don't, the way real module inputs carry one. Heretic does this per matrix with a rank-50 LoRA,
 // row norms preserved, and L-BFGS; the outer TPE picks α, β, λ and k. Here you are the TPE.
-import { el, html, frame, surface, clear, C, slider, button, rng, gauss } from './_ui.js';
+import { plotFrame, ink, note } from './_plot.js';
+import { el, html, surface, clear, C, slider, button, rng, gauss } from './_ui.js';
 
 // ---- the objective (same three terms as ARA's loss in Heretic's ara.py)
 function knnMean(y, pts, k) {
@@ -46,7 +47,7 @@ export function fit(W0, data, p, steps = 220, lr = 0.05) {
 }
 
 export default function (root, ctx) {
-  const f = frame(root, { title: 'ARA on one small writer matrix (3 inputs → 2 outputs) · fitted live', headline: 'Keep good outputs, pull bad ones over, push them away.' });
+  const f = plotFrame(root, { title: 'ARA on one small writer matrix (3 inputs → 2 outputs) · fitted live', headline: '' });
   const r = rng(5);
   const cluster = (cx, cy, n, s) => Array.from({ length: n }, () => [cx + gauss(r) * s, cy + gauss(r) * s]);
   // inputs: two shared coordinates, plus a third that is ~1 for bad prompts and ~0 for good ones
@@ -58,28 +59,43 @@ export default function (root, ctx) {
   const p = { alpha: 0.8, beta: 0.6, lambda: 0.3, k: 6 };
   let W = W0, k = 1, raf = 0, prevW = W0;
 
-  const ctl = html('div', { style: 'position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px 18px' }, f.body);
+  const bar = html('div', { class: 'toolbar' }, f.body);
+  const tabs = html('div', { class: 'pill-tabs' }, bar);
+  const box = html('div', { class: 'plot' }, f.body);
+  const read = html('div', { class: 'datum loss' }, f.body);
+  const ctl = html('div', { class: 'controls' }, f.body);
+  const markFit = fitted => {
+    original.setAttribute('aria-pressed', !fitted);
+    fittedBtn.setAttribute('aria-pressed', fitted);
+  };
   const refit = () => {
+    markFit(true);
     prevW = W; W = fit(W0, data, p); k = 0;
     const t0 = performance.now();
     cancelAnimationFrame(raf);
     const step = (t) => { k = ctx.reduced.matches ? 1 : Math.min(1, (t - t0) / 700); s.redraw(); if (k < 1) raf = requestAnimationFrame(step); };
     raf = requestAnimationFrame(step);
   };
-  slider(ctl, { label: 'α KEEP GOOD', min: 0, max: 1, step: 0.05, value: p.alpha, fmt: (v) => v.toFixed(2), oninput: (v) => { p.alpha = v; refit(); } });
-  slider(ctl, { label: 'β STEER BAD', min: 0, max: 1, step: 0.05, value: p.beta, fmt: (v) => v.toFixed(2), oninput: (v) => { p.beta = v; refit(); } });
-  slider(ctl, { label: 'λ OVERCORRECT', min: 0, max: 1.3, step: 0.05, value: p.lambda, fmt: (v) => v.toFixed(2), oninput: (v) => { p.lambda = v; refit(); } });
-  slider(ctl, { label: 'k NEIGHBOURS', min: 1, max: 15, step: 1, value: p.k, fmt: (v) => v, oninput: (v) => { p.k = v; refit(); } });
-  const bar = html('div', { class: 'w-row', style: 'position:absolute;right:0;top:-6px;z-index:2' }, f.body);
-  button(bar, 'Original matrix', () => { prevW = W; W = W0; k = 1; s.redraw(); });
-  button(bar, 'Fit again', refit);
-  const read = html('div', { style: `position:absolute;left:0;bottom:58px;font:11.5px/1.6 var(--mono);color:${C.secondary}` }, f.body);
-  const box = html('div', { style: 'position:absolute;inset:34px 0 92px 0' }, f.body);
+  slider(ctl, { label: 'α Keep', min: 0, max: 1, step: 0.05, value: p.alpha, fmt: (v) => v.toFixed(2), oninput: (v) => { p.alpha = v; refit(); } });
+  slider(ctl, { label: 'β Steer', min: 0, max: 1, step: 0.05, value: p.beta, fmt: (v) => v.toFixed(2), oninput: (v) => { p.beta = v; refit(); } });
+  slider(ctl, { label: 'λ Push', min: 0, max: 1.3, step: 0.05, value: p.lambda, fmt: (v) => v.toFixed(2), oninput: (v) => { p.lambda = v; refit(); } });
+  slider(ctl, { label: 'k Nearest', min: 1, max: 15, step: 1, value: p.k, fmt: (v) => v, oninput: (v) => { p.k = v; refit(); } });
+  const original = button(tabs, 'Original matrix', () => {
+    cancelAnimationFrame(raf);
+    markFit(false);
+    prevW = W; W = W0; k = 1; s.redraw();
+  });
+  const fittedBtn = button(tabs, 'Fit again', refit);
+  html('div', { class: 'key' }, bar).innerHTML = `<span><i style="--c:${C.good}"></i>Good</span><span><i style="--c:${C.bad}"></i>Bad</span>`;
   const s = surface(box, (w, h) => {
     clear(s.svg);
-    const sc = Math.min(w, h) * 0.38, cx = w / 2, cy = h / 2;
-    const P = ([a, b]) => [cx + a * sc, cy - b * sc];
     const lerpW = prevW.map((row, i) => row.map((v, j) => v + (W[i][j] - v) * (1 - (1 - k) ** 3)));
+    // Fit extreme slider choices as well as the default matrix.
+    const points = [...data.yg0, ...data.yb0, ...xg.map(x => mul(lerpW, x)), ...xb.map(x => mul(lerpW, x))];
+    const dx = Math.max(1.32, ...points.map(q => Math.abs(q[0])));
+    const dy = Math.max(1.2, ...points.map(q => Math.abs(q[1])));
+    const sc = Math.min((w - 28) / dx, (h - 50) / dy) / 2, cx = w / 2, cy = h / 2;
+    const P = ([a, b]) => [cx + a * sc, cy - b * sc];
     el('line', { x1: 0, x2: w, y1: cy, y2: cy, stroke: '#eceae5' }, s.svg);
     el('line', { x1: cx, x2: cx, y1: 0, y2: h, stroke: '#eceae5' }, s.svg);
     // old outputs, faint
@@ -92,13 +108,12 @@ export default function (root, ctx) {
       if (Math.hypot(a - a0, b - b0) > 3) el('path', { d: `M${a0},${b0} Q${(a0 + a) / 2},${Math.min(b0, b) - 18} ${a},${b}`, fill: 'none', stroke: C.bad, 'stroke-width': 1, opacity: 0.35 }, s.svg);
       el('circle', { cx: a, cy: b, r: 4.6, fill: C.bad, opacity: 0.9 }, s.svg);
     });
-    const lab = (pt, t, col) => { const [a0, b] = P(pt); const a = Math.max(70, Math.min(w - 70, a0)); el('text', { x: a, y: b, 'text-anchor': 'middle', 'font-size': 11, fill: col, 'letter-spacing': '.08em', style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, s.svg).textContent = t; };
-    lab([-0.95, -0.85], 'GOOD OUTPUTS', C.good);
-    lab([0.95, 1.05], w < 520 ? 'OLD BAD (FAINT)' : 'OLD BAD OUTPUTS (FAINT)', C.bad);
+    note(s.svg, 6, h - 8, 'Good outputs', ink.green, 'start', 14);
+    note(s.svg, w - 6, 18, W === W0 ? 'Bad outputs' : 'Original bad outputs', ink.red, 'end', 14);
     const L = araLoss(W, data, p);
-    read.textContent = `keep ${L.keep.toFixed(3)} · pull ${L.pull.toFixed(2)} · push ${L.push.toFixed(2)} · W[:,bad] ${W[0][2].toFixed(2)}, ${W[1][2].toFixed(2)} (was ${W0[0][2]}, ${W0[1][2]})`;
+    read.innerHTML = `<span>Keep ${L.keep.toFixed(3)} · Pull ${L.pull.toFixed(2)} · Push ${L.push.toFixed(2)}</span><span>Third column [${W[0][2].toFixed(2)}, ${W[1][2].toFixed(2)}]</span>`;
   });
-  f.set({ caption: 'Faint dots: the original outputs. Solid: outputs of the fitted matrix. With λ = 0 the bad outputs only join the good cluster; raise λ and they overshoot away from where they were. Raise α and the good outputs stay put; drop it and the whole space is free to move. The fit mostly rewrites the column that reads the bad-prompt feature, which is why good outputs barely move; in a real model that feature is spread over thousands of dimensions, hence a rank-50 update. Heretic\'s TPE tunes exactly these four knobs.' });
+  f.set({ caption: 'Faint dots mark the original outputs. Each red curve leads to the fitted output for the same input.' });
   refit();
   return { update() { s.redraw(); }, pause() { cancelAnimationFrame(raf); }, resize() { s.redraw(); } };
 }

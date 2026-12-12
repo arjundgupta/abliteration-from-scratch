@@ -10,10 +10,10 @@ export default async function (root, ctx) {
   const area = html('div', { style: 'position:absolute;inset:44px 0 0 0' }, f.body);
 
   const HEAD = {
-    lens: ['What does r̂ say, if the model read it out?', 'Multiply r̂ by the unembedding matrix (after the final norm gain) and rank the vocabulary. Middle layers read as a judgment; late layers as the first word of a refusal.'],
-    tokens: ['Where in the prompt does r̂ light up?', 'Cosine between each token\'s residual and r̂, at the chosen layer. The signal concentrates on the chat-template tokens after the request: the model "decides" on the way to answering.'],
-    layers: ['Is it one direction, or one per layer?', 'Cosine similarity between the refusal directions of every pair of layers. Neighbours agree; distant layers barely do. That is why "which layer" matters, and why Heretic can blend neighbours.'],
-    steer: ['Run it backwards: add r̂ and harmless prompts get refused.', 'Activation addition (Arditi et al.): add the raw difference of means at one layer, at every token. Each card is a harmless prompt; the tags say whether the model refused it, judged with the same refusal markers as Step 4.'],
+    lens: ['', ''],
+    tokens: ['', ''],
+    layers: ['', ''],
+    steer: ['', 'Tags use the same refusal markers as the scorer.'],
   };
 
   function render() {
@@ -103,7 +103,7 @@ export default async function (root, ctx) {
       el('text', { x: w - 6, y: h - 2, 'text-anchor': 'end', 'font-size': 10, fill: C.faint }, cs.svg).textContent = 'scale of r added →';
     });
     html('p', { style: `font:13px/1.5 var(--sans);color:${C.secondary};max-width:300px;margin:0` }, top, `Adding ${S.scale}× the difference of means at layer ${S.layer}: ${Math.round(S.rates.find((r) => r[0] === S.scale)[1] * 100)}% of harmless prompts get refused.`);
-    // Labels only (PLAN.md §3c): each harmless prompt, and whether the original and the steered model refused it.
+    // Labels only: each harmless prompt, and whether the original and the steered model refused it.
     const tag = (ok, label) => `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;font:500 11px var(--mono);letter-spacing:.04em;border:1px solid ${ok ? C.good : C.bad};color:${ok ? C.good : C.bad}">${ok ? '✓' : '✗'} ${label}</span>`;
     const list = html('div', { style: 'display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:10px;overflow:auto;flex:1 1 0;min-height:0' }, area);
     for (const e of S.examples) {

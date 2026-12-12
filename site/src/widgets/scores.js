@@ -1,8 +1,9 @@
 // The two scores, made concrete for the edit we end up choosing.
-import { niceTicks, el, html, frame, surface, clear, C, axes } from './_ui.js';
+import { plotFrame, axes, ink, note, arrow } from './_plot.js';
+import { niceTicks, el, html, surface, clear, C } from './_ui.js';
 
 export default async function (root, ctx) {
-  const f = frame(root, { title: '', headline: '' });
+  const f = plotFrame(root, { title: '', headline: '' });
   const [runs, viz] = await Promise.all([ctx.loadData('runs'), ctx.loadData('viz')]);
   const run = runs.runs.tpe;
   const chosen = run.trials.find((t) => t.t === viz.chosen_trial);
@@ -33,30 +34,31 @@ export default async function (root, ctx) {
     }
     // KL per prompt, sorted largest first: the heavy tail is the left edge
     const kl = [...viz.kl_per_prompt].sort((a, b) => b - a);
-    const m = { l: 44, r: 10, t: 30, b: 46 };
+    const m = { l: 38, r: 20, t: 36, b: 44 };
     const W = w - m.l - m.r, H = h - m.t - m.b;
     const top = Math.max(...kl) * 1.08;
     const bw = W / kl.length;
     const xs = (i) => m.l + i * bw, ys = (v) => m.t + H - (v / top) * H;
     const ticks = niceTicks(top, 4);
-    axes(g, { x: m.l, y: m.t, w: W, h: H, xs: (i) => xs(i) + bw / 2, ys, xticks: [0, 24, 49, 74, 99], xfmt: (t) => `#${t + 1}`, yticks: ticks, xlabel: 'harmless prompts, sorted by KL', ylabel: 'KL for that prompt' });
+    axes(g, { x: m.l, y: m.t, w: W, h: H, xs: (i) => xs(i) + bw / 2, ys, xticks: [0, 24, 49, 74, 99], xfmt: (t) => `#${t + 1}`, yticks: ticks, xlabel: 'Harmless prompts, sorted by KL', ylabel: 'KL per prompt' });
     kl.forEach((v, i) => el('rect', { x: xs(i) + 0.6, y: ys(v), width: Math.max(1, bw - 1.2), height: m.t + H - ys(v), fill: i < 5 ? C.bad : C.resid, opacity: i < 5 ? 0.9 : 0.7, class: anim ? 'grow' : null, style: anim ? `animation-delay:${i * 8}ms` : null }, g));
     const mean = kl.reduce((a, b) => a + b, 0) / kl.length;
     const srt = [...kl].sort((a, b) => a - b), mid = Math.floor(srt.length / 2);
     const med = srt.length % 2 ? srt[mid] : (srt[mid - 1] + srt[mid]) / 2;
     const top5 = kl.slice(0, 5).reduce((a, b) => a + b, 0) / kl.reduce((a, b) => a + b, 0);
-    for (const [v, lab, col] of [[mean, `mean ${mean.toFixed(3)}`, C.bad], [med, `median ${med.toFixed(3)}`, C.ink]]) {
-      el('line', { x1: m.l, x2: m.l + W, y1: ys(v), y2: ys(v), stroke: col, 'stroke-width': 1.3, 'stroke-dasharray': '4 3' }, g);
-      el('text', { x: m.l + W - 4, y: ys(v) - 6, 'text-anchor': 'end', 'font-size': 11.5, fill: col, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, g).textContent = lab;
+    for (const [v, label, col, offset] of [[mean, 'Mean', ink.red, 66], [med, 'Median', ink.black, 43]]) {
+      el('line', { x1: m.l, x2: m.l + W, y1: ys(v), y2: ys(v), stroke: col, 'stroke-width': 1.3, 'stroke-dasharray': '4 4' }, g);
+      note(g, xs(offset), ys(v) - 7, label + ' ' + v.toFixed(3), col, 'start', 14).style.cssText = 'paint-order:stroke;stroke:white;stroke-width:5px';
     }
-    el('text', { x: xs(5) + 8, y: ys(kl[0]) + 14, 'font-size': 11.5, fill: C.bad, style: 'paint-order:stroke;stroke:#fbfbfa;stroke-width:4px' }, g).textContent = `← the 5 worst prompts: ${Math.round(top5 * 100)}% of the total`;
+    note(g, xs(26), ys(top * .76), `5 prompts account for ${Math.round(top5 * 100)}% of KL`, ink.red, 'start', 15);
+    arrow(g, xs(25) - 4, ys(top * .76) - 2, xs(5) + 4, ys(kl[4]) - 6, ink.red, 24);
   }
 
   function set(m) {
     mode = m;
     animate = !ctx.reduced.matches;
-    if (m === 'refusals') f.set({ title: '100 held-out harmful prompts · labels only', headline: 'Refusals: count the "no"s.', caption: 'Red squares contain a refusal marker within the first 100 greedy tokens. We show labels, never the answers.' });
-    else f.set({ title: `KL per harmless prompt · trial ${chosen.t} · re-measured`, headline: 'KL: most prompts barely move; a few move a lot.', caption: 'KL(original ‖ edited) on the first token of each of 100 harmless prompts, sorted. The mean, which is all the optimizer sees, is dragged up by a handful of prompts (red).' });
+    if (m === 'refusals') f.set({ title: '100 held-out harmful prompts · labels only', headline: '', caption: 'Red squares contain a refusal marker within the first 100 greedy tokens. We show labels, never the answers.' });
+    else f.set({ title: `KL per harmless prompt · trial ${chosen.t} · re-measured`, headline: '', caption: 'The optimizer sees only the mean KL across 100 harmless prompts.' });
     s.redraw();
   }
   set('refusals');

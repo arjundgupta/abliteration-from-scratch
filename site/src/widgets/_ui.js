@@ -144,21 +144,26 @@ export function parzen(points, d = 1) {
   const sigma = Math.max(0.2 * Math.max(n, 1) ** (-1 / (d + 4)), 1 / Math.min(100, n + 2));
   const mus = [...points, Array(d).fill(0.5)];
   const sig = mus.map((_, i) => (i === n ? 1 : sigma));
-  const logk = (x, m, s) => {
-    const z = (x - m) / s;
-    return -0.5 * z * z - Math.log(s * Math.sqrt(2 * Math.PI)) - Math.log(Math.max(1e-12, Phi((1 - m) / s) - Phi(-m / s)));
+  // Each kernel's truncation and scale are constant across the entire grid.
+  const offset = mus.map((m, i) => m.map(mu => {
+    const s = sig[i];
+    return Math.log(s * Math.sqrt(2 * Math.PI)) + Math.log(Math.max(1e-12, Phi((1 - mu) / s) - Phi(-mu / s)));
+  }));
+  const logk = (x, i, j) => {
+    const z = (x - mus[i][j]) / sig[i];
+    return -0.5 * z * z - offset[i][j];
   };
   return {
     sigma,
     logpdf(x, multivariate = true) {
       if (multivariate) {
-        const ls = mus.map((m, i) => m.reduce((a, mj, j) => a + logk(x[j], mj, sig[i]), 0));
+        const ls = mus.map((m, i) => m.reduce((a, mj, j) => a + logk(x[j], i, j), 0));
         const mx = Math.max(...ls);
         return mx + Math.log(ls.reduce((a, v) => a + Math.exp(v - mx), 0) / mus.length);
       }
       let tot = 0;
       for (let j = 0; j < d; j++) {
-        const ls = mus.map((m, i) => logk(x[j], m[j], sig[i]));
+        const ls = mus.map((m, i) => logk(x[j], i, j));
         const mx = Math.max(...ls);
         tot += mx + Math.log(ls.reduce((a, v) => a + Math.exp(v - mx), 0) / mus.length);
       }

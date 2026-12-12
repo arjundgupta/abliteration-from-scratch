@@ -3,11 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fbfbfa">
-  <title>Heretic, from scratch</title>
+  <meta name="theme-color" content="#ffffff">
+  <title><!--TITLE--></title>
   <meta name="description" content="Abliteration is one line of linear algebra. Heretic spends a hundred Bayesian-optimization trials deciding where to apply it. An illustrated, from-scratch rebuild of the whole thing, optimizer included.">
-  <meta property="og:title" content="Heretic, from scratch">
-  <meta property="og:image" content="assets/og.png">
+  <meta property="og:title" content="Building Heretic">
+  <meta property="og:image" content="https://www.arjundg.com/writing/heretic/assets/og.png">
+  <meta property="og:image:width" content="2400">
+  <meta property="og:image:height" content="1260">
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:description" content="An illustrated walkthrough: refusal directions, weight ablation, and a multi-objective TPE written by hand.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -17,39 +19,8 @@
   <script type="module" src="assets/main.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#reader">Skip to the text</a>
-  <main class="workspace" id="workspace">
-    <section class="visual-column" aria-label="Figures">
-      <div class="stage" id="stage"></div>
-      <noscript><div class="loading" style="padding:40px;text-align:center;line-height:1.6">The drawings and interactive figures need JavaScript.<br>The text on the right is complete without it; the drawings are also in <code>site/excalidraw/</code>.</div></noscript>
-      <div class="hud">
-        <button class="hud-btn" id="zoom-out" type="button" hidden>Whole drawing <span aria-hidden="true">↔</span></button>
-        <span class="hud-label" id="hud-label"></span>
-      </div>
-      <p class="fig-caption" id="fig-caption" aria-live="polite"></p>
-      <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Resize panes" tabindex="0"></div>
-    </section>
-    <aside class="notes" aria-label="Walkthrough">
-      <div class="reading-nav">
-        <button class="contents-btn" id="contents-btn" type="button" aria-expanded="false" aria-controls="contents-menu">
-          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
-          <span id="nav-chapter">Contents</span>
-        </button>
-        <span class="step-counter" id="counter"></span>
-        <nav class="contents-menu" id="contents-menu" hidden aria-label="Contents"><p class="menu-label">Contents</p><ol><!--TOC--></ol></nav>
-      </div>
-      <nav class="chapter-tabs" id="chapter-tabs" aria-label="Chapters"><!--TABS--></nav>
-      <div class="reader" id="reader" tabindex="0" aria-label="Walkthrough text">
-        <article id="article"><!--ARTICLE--></article>
-      </div>
-      <div class="player" role="group" aria-label="Walkthrough controls">
-        <div class="player-progress" aria-hidden="true"><i id="progress"></i></div>
-        <button id="prev" type="button" aria-label="Previous step"><span aria-hidden="true">←</span></button>
-        <button id="play" type="button" aria-pressed="false">Play</button>
-        <button id="next" type="button" aria-label="Next step"><span aria-hidden="true">→</span></button>
-      </div>
-    </aside>
-  </main>
+  <div id="narrow" role="note"><p>Building Heretic is made for a wider screen. Open it on a computer, or widen this window.</p></div>
+  <!--PAGE-->
   <script id="manifest" type="application/json">/*MANIFEST*/</script>
 </body>
 </html>
