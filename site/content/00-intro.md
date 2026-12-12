@@ -6,7 +6,7 @@
 
 <p class="byline">Arjun Gupta · November 2026</p>
 
-<p class="links"><a href="https://github.com/p-e-w/heretic">Heretic</a><a href="https://arxiv.org/abs/2406.11717">Arditi et al. 2024</a><a href="https://huggingface.co/blog/mlabonne/abliteration">Labonne 2024</a><a href="https://github.com/arjundgupta/abliteration-from-scratch">Code on GitHub</a></p>
+<p class="links"><a href="https://github.com/p-e-w/heretic">Heretic</a><a href="https://arxiv.org/abs/2406.11717">Arditi et al. 2024</a><a href="https://huggingface.co/blog/mlabonne/abliteration">Labonne 2024</a><a href="https://github.com/arjundgupta/multi-objective-tree-structured-parzen-estimation-for-abliteration">Code on GitHub</a></p>
 
 Chat models are trained to refuse harmful requests. Abliteration removes that refusal by editing an open-weights model's weights, with no training. A 2024 paper by [Arditi et al.](https://arxiv.org/abs/2406.11717) found that refusal is mediated by a single direction in the residual stream, and that subtracting it stops the model refusing.
 
